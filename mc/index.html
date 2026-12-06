@@ -74,9 +74,11 @@
       <div class="kicker">Acara dimulai pukul 09:00 WIB · Program starts 09:00</div>
       <div class="big" id="toStart">--</div>
       <div class="muted" id="toStartLabel">menuju jadwal mulai · until the planned start</div>
-      <div class="controls"><button class="go" id="btnStart">▶ Mulai acara · Start</button></div>
+      <div class="controls"><button class="go" id="btnStart">▶ Mulai acara · Start</button>
+        <button id="btnPreview">👁 Lihat naskah · Preview</button></div>
       <p class="muted">Tekan <b>Mulai</b> saat acara benar-benar dimulai. Lalu tekan <b>Berikutnya</b> setiap bagian selesai.<br>
-        Press Start when the program really begins, then Next as each step ends.</p>
+        Press Start when the program really begins, then Next as each step ends.<br>
+        <b>Preview</b> menampilkan semua langkah tanpa memulai waktu · shows every step without starting the timer.</p>
     </div>
     <!-- running -->
     <div id="run" hidden>
@@ -92,6 +94,7 @@
       <div class="controls">
         <button id="btnBack">◀ Kembali</button>
         <button class="primary" id="btnNext">Berikutnya ▶</button>
+        <button id="btnExit" hidden>✕ Tutup preview</button>
       </div>
     </div>
   </section>
@@ -181,6 +184,8 @@ const KIND = { mc: "MC berbicara · MC speaks", cue: "Operator: putar audio Tagl
 const KEY = "ka-mc-v1";
 let st = { started: null, idx: 0, starts: [], tl: true };
 try { st = Object.assign(st, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
+let pv = null;                       // preview: step index being viewed before Start (not saved, no timing)
+const view = () => st.started ? st.idx : pv;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
 
 const $ = id => document.getElementById(id);
@@ -191,7 +196,7 @@ const shift = () => st.started && Math.abs(st.started - STEPS[0].plan) > 3600e3 
 
 function renderList() {
   $("steps").innerHTML = STEPS.map((s, i) => {
-    const p = PARTS[s.part], cls = [s.kind === "mc" ? "head" : "", st.started && i < st.idx ? "done" : "", st.started && i === st.idx ? "cur" : ""].join(" ");
+    const p = PARTS[s.part], cls = [s.kind === "mc" ? "head" : "", st.started && i < st.idx ? "done" : "", i === view() ? "cur" : ""].join(" ");
     const label = s.kind === "mc" ? `<b>${esc(p.name)}</b> · MC` : s.kind === "cue" ? `🔊 ${esc(p.cue[0])}` : esc(p.act.split(" · ")[0]);
     const actual = st.starts[i] ? fmtClock(st.starts[i]) : "";
     return `<li class="${cls}" data-i="${i}"><span class="t">${fmtClock(s.plan)}</span><span>${label}</span><span class="a">${actual}</span></li>`;
@@ -201,8 +206,8 @@ function renderList() {
 }
 
 function renderStage() {
-  const s = STEPS[st.idx], p = PARTS[s.part];
-  $("kind").textContent = KIND[s.kind];
+  const idx = view(), s = STEPS[idx], p = PARTS[s.part];
+  $("kind").textContent = (pv !== null && !st.started ? "PREVIEW · " : "") + KIND[s.kind];
   $("part").textContent = p.name;
   $("planned").textContent = `Jadwal · planned ${fmtClock(s.plan)} · durasi ≈ ${fmtDur(s.dur)}`;
   let body = "";
@@ -210,10 +215,11 @@ function renderStage() {
   if (s.kind === "cue") body = `<div class="cue">🔊 Putar · play <code>${esc(p.cue[0])}</code>${p.cueNote ? `<div class="muted" style="margin-top:6px">${esc(p.cueNote)}</div>` : ""}</div>`;
   if (s.kind === "act") body = `<div class="cue">${esc(p.act)}</div>`;
   $("body").innerHTML = body;
-  const n = STEPS[st.idx + 1];
+  const n = STEPS[idx + 1];
   $("next").innerHTML = n ? `Berikutnya · next (${fmtClock(n.plan)}): <b>${esc(PARTS[n.part].name)}</b> — ${KIND[n.kind]}` : "Bagian terakhir · last step";
-  $("btnBack").disabled = st.idx === 0;
+  $("btnBack").disabled = idx === 0;
   $("btnNext").textContent = n ? "Berikutnya ▶" : "Selesai ✓";
+  $("btnNext").disabled = !st.started && !n;
   tick();
 }
 
@@ -230,6 +236,12 @@ function tick() {
       $("toStart").textContent = fmtDur(left);
       $("toStartLabel").textContent = "lewat dari jadwal mulai · past the planned start";
     }
+    if (pv === null) return;
+    const s = STEPS[pv], c = $("count");
+    c.textContent = fmtDur(s.dur); c.className = "count";
+    $("countLabel").textContent = "durasi langkah · step length (timer not running)";
+    $("bar").style.width = "0%";
+    $("offset").textContent = "Pratinjau · preview — acara belum dimulai"; $("offset").className = "offset";
     return;
   }
   const s = STEPS[st.idx], began = st.starts[st.idx] || now;
@@ -246,10 +258,12 @@ function tick() {
 }
 
 function show() {
-  $("pre").hidden = !!st.started;
-  $("run").hidden = !st.started;
+  const previewing = !st.started && pv !== null;
+  $("pre").hidden = !!st.started || previewing;
+  $("run").hidden = !st.started && !previewing;
+  $("btnExit").hidden = !previewing;
   $("btnTL").textContent = "Terjemahan TL: " + (st.tl ? "tampil" : "sembunyi");
-  if (st.started) renderStage(); else tick();
+  if (st.started || previewing) renderStage(); else tick();
   renderList();
 }
 
@@ -260,14 +274,18 @@ function go(i) {
   save(); show();
 }
 
-$("btnStart").onclick = () => { st.started = Date.now(); st.idx = 0; st.starts = [st.started]; save(); show(); keepAwake(); };
-$("btnNext").onclick = () => { if (st.idx + 1 < STEPS.length) { st.starts[st.idx + 1] = Date.now(); go(st.idx + 1); } };
-$("btnBack").onclick = () => go(st.idx - 1);
+$("btnStart").onclick = () => { pv = null; st.started = Date.now(); st.idx = 0; st.starts = [st.started]; save(); show(); keepAwake(); };
+$("btnPreview").onclick = () => { pv = 0; show(); };
+$("btnExit").onclick = () => { pv = null; show(); };
+$("btnNext").onclick = () => { if (!st.started) { if (pv + 1 < STEPS.length) { pv++; show(); } return; } if (st.idx + 1 < STEPS.length) { st.starts[st.idx + 1] = Date.now(); go(st.idx + 1); } };
+$("btnBack").onclick = () => { if (!st.started) { if (pv > 0) { pv--; show(); } return; } go(st.idx - 1); };
 $("btnTL").onclick = () => { st.tl = !st.tl; save(); show(); };
 $("btnReset").onclick = () => { if (confirm("Reset? Waktu yang tercatat akan dihapus · Clears the recorded times.")) { st = { started: null, idx: 0, starts: [], tl: st.tl }; save(); show(); } };
-$("steps").onclick = e => { const li = e.target.closest("li"); if (li && st.started && confirm("Lompat ke langkah ini? · Jump to this step?")) go(+li.dataset.i); };
+$("steps").onclick = e => { const li = e.target.closest("li"); if (!li) return;
+  if (!st.started) { pv = +li.dataset.i; show(); $("stage").scrollIntoView({ block: "start" }); return; }
+  if (confirm("Lompat ke langkah ini? · Jump to this step?")) go(+li.dataset.i); };
 document.addEventListener("keydown", e => {
-  if (!st.started) return;
+  if (!st.started && pv === null) return;
   if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); $("btnNext").click(); }
   if (e.key === "ArrowLeft") $("btnBack").click();
 });
