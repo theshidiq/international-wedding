@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MC — Walimah Kamal &amp; Airiam</title>
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="K&amp;A MC">
+<meta name="theme-color" content="#0b1a44">
+<style>
+  :root { --bg: #0b1a44; --panel: #13265c; --line: #26407f; --ink: #f4f6fb; --muted: #a9b6d6;
+          --gold: #e3cb94; --green: #4cc38a; --red: #ff6b6b; --amber: #ffc857; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+               font-family: -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+  body { padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap;
+           border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+  .brand { font-size: 14px; color: var(--muted); }
+  .brand b { color: var(--gold); font-size: 16px; }
+  .clock { font-variant-numeric: tabular-nums; font-size: 44px; font-weight: 700; letter-spacing: 1px; line-height: 1; }
+  .clock small { font-size: 14px; color: var(--muted); font-weight: 400; margin-left: 6px; }
+  main { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; margin-top: 14px; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } .clock { font-size: 36px; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+  .kicker { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
+  .part { font-size: 22px; font-weight: 700; margin: 4px 0 2px; }
+  .planned { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .count { font-size: 88px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; margin: 12px 0 4px; }
+  .count.warn { color: var(--amber); } .count.over { color: var(--red); }
+  .count-label { font-size: 14px; color: var(--muted); }
+  .bar { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 12px 0; }
+  .bar i { display: block; height: 100%; background: var(--green); width: 0; transition: width .5s linear; }
+  .offset { display: inline-block; font-size: 14px; padding: 4px 10px; border-radius: 99px; background: var(--line);
+            font-variant-numeric: tabular-nums; }
+  .offset.late { background: rgba(255,107,107,.2); color: #ffb3b3; } .offset.early { background: rgba(76,195,138,.2); color: #a7f0cb; }
+  .script { margin-top: 14px; font-size: 22px; line-height: 1.5; }
+  .script .tl { margin-top: 10px; font-size: 16px; color: var(--muted); font-style: italic; }
+  .cue { margin-top: 14px; font-size: 20px; }
+  .cue code { background: #0a1433; border: 1px solid var(--line); padding: 3px 8px; border-radius: 6px; color: var(--gold); }
+  .next { margin-top: 14px; font-size: 15px; color: var(--muted); border-top: 1px dashed var(--line); padding-top: 10px; }
+  .next b { color: var(--ink); }
+  .controls { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+  button { font: inherit; border: 1px solid var(--line); background: #0a1433; color: var(--ink); border-radius: 12px;
+           padding: 14px 18px; font-size: 18px; cursor: pointer; touch-action: manipulation; }
+  button.primary { background: var(--gold); color: #1d1606; border-color: var(--gold); font-weight: 700; flex: 1; }
+  button.go { background: var(--green); color: #052414; border-color: var(--green); font-weight: 700; flex: 1; }
+  button:disabled { opacity: .4; }
+  .pre { text-align: center; padding: 28px 16px; }
+  .pre .big { font-size: 56px; font-weight: 800; font-variant-numeric: tabular-nums; margin: 10px 0; }
+  ol.steps { list-style: none; margin: 0; padding: 0; max-height: calc(100vh - 180px); overflow: auto; }
+  ol.steps li { display: grid; grid-template-columns: 74px 1fr auto; gap: 8px; padding: 8px 6px; border-bottom: 1px solid var(--line);
+                font-size: 14px; cursor: pointer; border-radius: 8px; }
+  ol.steps li .t { font-variant-numeric: tabular-nums; color: var(--muted); }
+  ol.steps li .a { font-variant-numeric: tabular-nums; font-size: 12px; color: var(--muted); }
+  ol.steps li.head { background: rgba(227,203,148,.08); }
+  ol.steps li.done { opacity: .45; } ol.steps li.cur { background: rgba(76,195,138,.18); outline: 1px solid var(--green); }
+  .tools { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .tools button { font-size: 13px; padding: 8px 10px; }
+  .muted { color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><b>K&amp;A · MC</b><br>Walimatul 'Ursy · Kamis, 10 Desember 2026 · Horison Tasikmalaya</div>
+  <div class="clock" id="clock">--:--:--<small>WIB</small></div>
+</header>
+
+<main>
+  <section class="card" id="stage">
+    <!-- before the start -->
+    <div class="pre" id="pre">
+      <div class="kicker">Acara dimulai pukul 09:00 WIB · Program starts 09:00</div>
+      <div class="big" id="toStart">--</div>
+      <div class="muted" id="toStartLabel">menuju jadwal mulai · until the planned start</div>
+      <div class="controls"><button class="go" id="btnStart">▶ Mulai acara · Start</button></div>
+      <p class="muted">Tekan <b>Mulai</b> saat acara benar-benar dimulai. Lalu tekan <b>Berikutnya</b> setiap bagian selesai.<br>
+        Press Start when the program really begins, then Next as each step ends.</p>
+    </div>
+    <!-- running -->
+    <div id="run" hidden>
+      <div class="kicker" id="kind">MC</div>
+      <div class="part" id="part">—</div>
+      <div class="planned" id="planned">—</div>
+      <div class="count" id="count">0:00</div>
+      <div class="count-label" id="countLabel">sisa waktu · time left in this step</div>
+      <div class="bar"><i id="bar"></i></div>
+      <span class="offset" id="offset">tepat waktu · on time</span>
+      <div id="body"></div>
+      <div class="next" id="next"></div>
+      <div class="controls">
+        <button id="btnBack">◀ Kembali</button>
+        <button class="primary" id="btnNext">Berikutnya ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <aside class="card">
+    <div class="kicker">Run sheet · jadwal</div>
+    <ol class="steps" id="steps"></ol>
+    <div class="tools">
+      <button id="btnTL">Terjemahan TL: tampil</button>
+      <button id="btnReset">Reset</button>
+    </div>
+    <p class="muted">Times are WIB. Durations are estimates; the countdown is a guide, not a hard stop.</p>
+  </aside>
+</main>
+
+<script>
+/* Program data — from docs/notes/MC_Script_Walimah_ID-TL_Draft.md (run sheet + MC lines). Keep the two in sync. */
+const DAY = [2026, 12, 10];          // event date, WIB (UTC+7)
+const PARTS = [
+  { at: "09:00:00", name: "1. Penyambutan keluarga CPP", mc: 20, cue: ["01-family-welcome", 20],
+    act: "Keluarga saling menyambut; keluarga CPP dipersilakan duduk · Families greet; groom's family seated",
+    id: "Hadirin yang kami hormati, mohon berkenan berdiri sejenak. Rombongan keluarga besar mempelai pria, keluarga Bapak/Ibu ……… (orang tua Kamal), telah tiba. Kepada keluarga mempelai wanita, kami persilakan untuk menyambut. Selamat datang, keluarga besar ……… di Horison Tasikmalaya.",
+    tl: "Mga minamahal naming panauhin, pakitayo po sandali. Dumating na po ang pamilya ng lalaking ikinasal, ang pamilya ni Kamal. Inaanyayahan po ang pamilya ng babaeng ikinasal na salubungin sila. Maligayang pagdating po sa Horison Tasikmalaya." },
+  { at: "09:10:00", name: "2. Pengalungan bunga melati", mc: 15, cue: ["02-jasmine-garland", 15],
+    act: "Kalung melati dikalungkan kepada Kamal; foto · Garland placed on Kamal; photos",
+    id: "Sebagai tanda penghormatan dan penerimaan, kalung bunga melati akan dikalungkan kepada mempelai pria. Melati yang putih dan harum melambangkan kesucian niat dan nama baik yang dijaga dalam rumah tangga.",
+    tl: "Bilang tanda ng paggalang at pagtanggap, isasabit po kay Kamal ang kuwintas ng bulaklak na melati (sampaguita). Ang puti at mabangong melati ay sumisimbolo sa malinis na intensyon at sa mabuting pangalan na iingatan sa kanilang pagsasama." },
+  { at: "09:15:00", name: "3. Mempelai wanita dihadirkan", mc: 15, cue: ["03-bride-entrance", 15],
+    act: "Airiam masuk digandeng ayahnya, diserahkan kepada Kamal; mempelai duduk · Airiam walks in with her father; couple seated",
+    id: "Hadirin, inilah saat yang dinantikan. Mempelai wanita, Airiam, memasuki ruangan didampingi oleh ayahanda tercinta. Dengan penuh cinta, sang ayah menyerahkan putrinya kepada suaminya, Kamal. Mari kita sambut dengan tepuk tangan yang meriah.",
+    tl: "Mga panauhin, ito na po ang pinakahihintay na sandali. Papasok na po si Airiam, kasama ang kanyang mahal na ama. Buong pagmamahal na ihahatid ng ama ang kanyang anak sa kanyang asawa, si Kamal. Palakpakan po natin sila!" },
+  { at: "09:25:00", name: "4. Pembukaan MC", mc: 45, cue: ["04-mc-opening", 30],
+    act: "Jeda; qori bersiap · Buffer; qori gets ready",
+    id: "Assalamu'alaikum warahmatullahi wabarakatuh. Alhamdulillahi rabbil 'alamin. Puji syukur kita panjatkan ke hadirat Allah SWT. Shalawat dan salam semoga tercurah kepada Nabi Muhammad SAW. Bapak, Ibu, dan hadirin sekalian, selamat datang di acara Walimatul 'Ursy, syukuran pernikahan Kamal dan Airiam. Pernikahan sipil kedua mempelai telah tercatat di Jepang pada 4 November 2026, dan akad nikah insya Allah dilaksanakan di KBRI Tokyo pada 1 Februari 2027. Hari ini kita berkumpul untuk bersyukur, mendoakan, dan bersilaturahmi. Ladies and gentlemen, especially our guests from the Philippines, welcome. Translations will be played after each part.",
+    tl: "Assalamu'alaikum. Salamat sa Diyos. Mga minamahal naming panauhin, maligayang pagdating sa Walimatul 'Ursy, ang pagdiriwang ng kasal nina Kamal at Airiam. Ikinasal na po sila sa Japan noong 4 November 2026, at ang akad nikah, ang Islamic marriage contract, ay gagawin sa Indonesian Embassy sa Tokyo sa 1 February 2027. Nandito po tayo ngayon para magpasalamat, magdasal para sa mag-asawa, at magsama-sama bilang isang pamilya." },
+  { at: "09:30:00", name: "5. Pembacaan ayat suci Al-Qur'an", mc: 15, cue: ["05-quran", 10],
+    act: "Tilawah Al-Qur'an, lalu MC berterima kasih kepada qori · Qur'an recitation, then MC thanks the qori",
+    id: "Untuk mengawali acara ini dengan keberkahan, marilah kita simak pembacaan ayat suci Al-Qur'an yang akan dibawakan oleh ……… (Qori: Ai Elni). Kepadanya kami persilakan.",
+    tl: "Para simulan ang pagdiriwang nang may biyaya, pakinggan po natin ang pagbasa ng banal na Qur'an. Pakiusap po, manahimik tayo habang nakikinig.",
+    cueNote: "Putar SEBELUM tilawah dimulai · play BEFORE the recitation" },
+  { at: "09:40:00", name: "6. Sambutan keluarga CPP: Seren", mc: 15, cue: ["06-seren", 15],
+    act: "Sambutan Seren (keluarga mempelai pria) · Seren speech, groom's side",
+    id: "Selanjutnya sambutan dari keluarga mempelai pria, sekaligus seren, yaitu penyerahan mempelai pria kepada keluarga mempelai wanita. Sambutan akan disampaikan oleh ……… Kepadanya kami persilakan.",
+    tl: "Susunod po ang talumpati mula sa pamilya ni Kamal. Ito ang tinatawag na seren: pormal na \"ipinagkakatiwala\" ng pamilya ng lalaki si Kamal sa pamilya ng babae, at hinihiling na tanggapin siya bilang bahagi ng kanilang pamilya." },
+  { at: "09:50:00", name: "7. Sambutan keluarga CPW: Nampi", mc: 10, cue: ["07-nampi", 10],
+    act: "Sambutan Nampi (keluarga mempelai wanita); bila berbahasa Inggris, MC memberi ringkasan satu kalimat · Nampi speech; one-line summary if in English",
+    id: "Sambutan berikutnya dari keluarga mempelai wanita, sekaligus nampi, yaitu penerimaan, yang akan disampaikan oleh ……… (boleh dalam Bahasa Inggris). Kepadanya kami persilakan.",
+    tl: "Ngayon naman po ang talumpati mula sa pamilya ni Airiam. Ito ang nampi, ang pagtanggap: buong pusong tinatanggap ng pamilya ng babae si Kamal at ang kanyang pamilya." },
+  { at: "10:00:00", name: "8. Simbolis seserahan", mc: 15, cue: ["08-seserahan", 20],
+    act: "Penyerahan seserahan; foto · Gift trays handed over; photos",
+    id: "Kini tiba prosesi penyerahan seserahan secara simbolis dari keluarga mempelai pria kepada mempelai wanita. Seserahan adalah hantaran berupa kebutuhan sehari-hari, sebagai lambang kesiapan dan tanggung jawab suami untuk memenuhi kebutuhan istrinya.",
+    tl: "Ngayon po ang simbolikong pagbibigay ng seserahan, mga regalo mula sa pamilya ni Kamal para kay Airiam, gaya ng damit, pabango, at iba pang pang-araw-araw na gamit. Sumisimbolo ito sa pangako ng asawang lalaki na pangangalagaan at tutustusan niya ang kanyang asawa." },
+  { at: "10:10:00", name: "9. Sungkeman", mc: 15, cue: ["09-sungkeman", 20],
+    act: "Sungkeman kepada kedua pasang orang tua · Couple kneels before both sets of parents",
+    id: "Prosesi sungkeman. Kedua mempelai akan bersimpuh memohon doa restu dan maaf kepada kedua orang tua, sebagai tanda bakti dan terima kasih atas kasih sayang yang telah diberikan.",
+    tl: "Ngayon po ang sungkeman. Luluhod ang mag-asawa sa harap ng kanilang mga magulang para humingi ng basbas at kapatawaran, bilang pasasalamat sa lahat ng pagmamahal at pagpapalaki sa kanila. Maaari pong yakapin at basbasan ng mga magulang ang mag-asawa." },
+  { at: "10:30:00", name: "10. Doa", mc: 15, cue: ["10-prayer", 15],
+    act: "Doa untuk kedua mempelai · Prayer for the couple",
+    id: "Marilah kita menundukkan kepala, memohon kepada Allah SWT agar rumah tangga kedua mempelai menjadi keluarga yang sakinah, mawaddah, wa rahmah. Doa akan dipimpin oleh ……… Kepadanya kami persilakan.",
+    tl: "Iyuko po natin ang ating mga ulo para sa panalangin. Ipagdasal po natin na ang pagsasama nina Kamal at Airiam ay mapuno ng kapayapaan (sakinah), pagmamahalan (mawaddah), at awa (rahmah). Maaari po kayong manalangin sa sarili ninyong paraan." },
+  { at: "10:40:00", name: "11. Penutupan & ramah tamah makan siang", mc: 25, cue: ["11-closing-lunch", 20],
+    act: "Makan siang, ramah tamah, foto bersama · Lunch, ramah tamah, group photos", end: "11:30:00",
+    id: "Alhamdulillah, rangkaian acara inti telah selesai. Atas nama kedua mempelai dan keluarga, kami mengucapkan terima kasih atas kehadiran dan doa Bapak/Ibu sekalian. Mohon maaf apabila ada kekurangan. Selanjutnya kami persilakan untuk menikmati hidangan makan siang dan beramah tamah. Sesi foto bersama mempelai akan dipandu oleh tim fotografer. Wassalamu'alaikum warahmatullahi wabarakatuh.",
+    tl: "Salamat po sa Diyos, tapos na ang pangunahing bahagi ng programa. Sa ngalan nina Kamal at Airiam at ng kanilang mga pamilya, maraming salamat po sa inyong pagdalo at mga dasal. Patawarin po ninyo kami kung may pagkukulang. Inaanyayahan na po kayong kumain ng tanghalian at makipagkuwentuhan. Tatawagin po kayo ng photographer para sa group photos kasama ang mag-asawa. Maraming salamat po!" },
+];
+
+/* ---- time helpers (WIB = UTC+7, whatever the device's own time zone) ---- */
+const WIB = 7 * 3600e3;
+const wibMs = hms => { const [h, m, s] = hms.split(":").map(Number); return Date.UTC(DAY[0], DAY[1] - 1, DAY[2], h, m, s) - WIB; };
+const fmtClock = ms => new Date(ms + WIB).toISOString().slice(11, 19);
+const fmtDur = sec => { const neg = sec < 0; sec = Math.abs(Math.round(sec));
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+  return (neg ? "+" : "") + (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0"); };
+
+/* ---- flatten parts into steps: MC → audio cue → activity, with planned start times ---- */
+const STEPS = [];
+PARTS.forEach((p, i) => {
+  const t0 = wibMs(p.at), next = i + 1 < PARTS.length ? wibMs(PARTS[i + 1].at) : wibMs(p.end);
+  STEPS.push({ part: i, kind: "mc", plan: t0, dur: p.mc });
+  STEPS.push({ part: i, kind: "cue", plan: t0 + p.mc * 1e3, dur: p.cue[1] });
+  const a = t0 + (p.mc + p.cue[1]) * 1e3;
+  STEPS.push({ part: i, kind: "act", plan: a, dur: (next - a) / 1e3 });
+});
+const KIND = { mc: "MC berbicara · MC speaks", cue: "Operator: putar audio Taglish · play the Taglish clip", act: "Kegiatan · Activity" };
+
+/* ---- state (kept on this device so a reload doesn't lose the place) ---- */
+const KEY = "ka-mc-v1";
+let st = { started: null, idx: 0, starts: [], tl: true };
+try { st = Object.assign(st, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+/* Started more than an hour away from 09:00 = a rehearsal: the schedule shifts to the moment Start was pressed. */
+const shift = () => st.started && Math.abs(st.started - STEPS[0].plan) > 3600e3 ? st.started - STEPS[0].plan : 0;
+
+function renderList() {
+  $("steps").innerHTML = STEPS.map((s, i) => {
+    const p = PARTS[s.part], cls = [s.kind === "mc" ? "head" : "", st.started && i < st.idx ? "done" : "", st.started && i === st.idx ? "cur" : ""].join(" ");
+    const label = s.kind === "mc" ? `<b>${esc(p.name)}</b> · MC` : s.kind === "cue" ? `🔊 ${esc(p.cue[0])}` : esc(p.act.split(" · ")[0]);
+    const actual = st.starts[i] ? fmtClock(st.starts[i]) : "";
+    return `<li class="${cls}" data-i="${i}"><span class="t">${fmtClock(s.plan)}</span><span>${label}</span><span class="a">${actual}</span></li>`;
+  }).join("");
+  const cur = $("steps").querySelector(".cur");
+  if (cur) cur.scrollIntoView({ block: "nearest" });
+}
+
+function renderStage() {
+  const s = STEPS[st.idx], p = PARTS[s.part];
+  $("kind").textContent = KIND[s.kind];
+  $("part").textContent = p.name;
+  $("planned").textContent = `Jadwal · planned ${fmtClock(s.plan)} · durasi ≈ ${fmtDur(s.dur)}`;
+  let body = "";
+  if (s.kind === "mc") body = `<div class="script">${esc(p.id)}${st.tl ? `<div class="tl">${esc(p.tl)}</div>` : ""}</div>`;
+  if (s.kind === "cue") body = `<div class="cue">🔊 Putar · play <code>${esc(p.cue[0])}</code>${p.cueNote ? `<div class="muted" style="margin-top:6px">${esc(p.cueNote)}</div>` : ""}</div>`;
+  if (s.kind === "act") body = `<div class="cue">${esc(p.act)}</div>`;
+  $("body").innerHTML = body;
+  const n = STEPS[st.idx + 1];
+  $("next").innerHTML = n ? `Berikutnya · next (${fmtClock(n.plan)}): <b>${esc(PARTS[n.part].name)}</b> — ${KIND[n.kind]}` : "Bagian terakhir · last step";
+  $("btnBack").disabled = st.idx === 0;
+  $("btnNext").textContent = n ? "Berikutnya ▶" : "Selesai ✓";
+  tick();
+}
+
+function tick() {
+  const now = Date.now();
+  $("clock").innerHTML = `${fmtClock(now)}<small>WIB</small>`;
+  if (!st.started) {
+    const left = (wibMs(PARTS[0].at) - now) / 1e3;
+    if (left > 0) {
+      const d = Math.floor(left / 86400);
+      $("toStart").textContent = (d ? d + " hari · " : "") + fmtDur(left - d * 86400);
+      $("toStartLabel").textContent = "menuju jadwal mulai · until the planned start";
+    } else {
+      $("toStart").textContent = fmtDur(left);
+      $("toStartLabel").textContent = "lewat dari jadwal mulai · past the planned start";
+    }
+    return;
+  }
+  const s = STEPS[st.idx], began = st.starts[st.idx] || now;
+  const left = s.dur - (now - began) / 1e3;
+  const c = $("count");
+  c.textContent = left >= 0 ? fmtDur(left) : fmtDur(left);
+  c.className = "count" + (left < 0 ? " over" : left < 15 ? " warn" : "");
+  $("countLabel").textContent = left < 0 ? "lewat waktu · over time" : "sisa waktu · time left in this step";
+  $("bar").style.width = Math.min(100, Math.max(0, 100 * (1 - left / s.dur))) + "%";
+  const off = (began - s.plan - shift()) / 1e3, o = $("offset"), rh = shift() ? " (latihan · rehearsal)" : "";
+  if (Math.abs(off) < 30) { o.textContent = "tepat waktu · on time" + rh; o.className = "offset"; }
+  else if (off > 0) { o.textContent = `terlambat ${fmtDur(off)} · behind schedule${rh}`; o.className = "offset late"; }
+  else { o.textContent = `lebih cepat ${fmtDur(-off)} · ahead of schedule${rh}`; o.className = "offset early"; }
+}
+
+function show() {
+  $("pre").hidden = !!st.started;
+  $("run").hidden = !st.started;
+  $("btnTL").textContent = "Terjemahan TL: " + (st.tl ? "tampil" : "sembunyi");
+  if (st.started) renderStage(); else tick();
+  renderList();
+}
+
+function go(i) {
+  if (i < 0 || i >= STEPS.length) return;
+  st.idx = i;
+  if (!st.starts[i]) st.starts[i] = Date.now();
+  save(); show();
+}
+
+$("btnStart").onclick = () => { st.started = Date.now(); st.idx = 0; st.starts = [st.started]; save(); show(); keepAwake(); };
+$("btnNext").onclick = () => { if (st.idx + 1 < STEPS.length) { st.starts[st.idx + 1] = Date.now(); go(st.idx + 1); } };
+$("btnBack").onclick = () => go(st.idx - 1);
+$("btnTL").onclick = () => { st.tl = !st.tl; save(); show(); };
+$("btnReset").onclick = () => { if (confirm("Reset? Waktu yang tercatat akan dihapus · Clears the recorded times.")) { st = { started: null, idx: 0, starts: [], tl: st.tl }; save(); show(); } };
+$("steps").onclick = e => { const li = e.target.closest("li"); if (li && st.started && confirm("Lompat ke langkah ini? · Jump to this step?")) go(+li.dataset.i); };
+document.addEventListener("keydown", e => {
+  if (!st.started) return;
+  if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); $("btnNext").click(); }
+  if (e.key === "ArrowLeft") $("btnBack").click();
+});
+
+/* keep the screen on while the program runs (where the browser allows it) */
+let lock = null;
+async function keepAwake() { try { lock = await navigator.wakeLock.request("screen"); } catch (e) {} }
+document.addEventListener("visibilitychange", () => { if (st.started && document.visibilityState === "visible") keepAwake(); });
+
+show();
+if (st.started) keepAwake();
+setInterval(tick, 250);
+</script>
+</body>
+</html>
