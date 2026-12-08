@@ -45,6 +45,8 @@
   .mini .mc { font-size: 34px; font-weight: 300; line-height: 1; }
   .mini .mc.warn { font-weight: 500; } .mini .mc.over { background: var(--ink); color: var(--bg); padding: 2px 8px; font-weight: 500; }
   .mini .ml { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); line-height: 1.4; }
+  .mini .mt { border-left: 1px solid var(--line); padding-left: 16px; font-size: 18px; line-height: 1.25; }
+  .mini .mt .ml { display: inline-block; width: 4.2em; }
   .mini .ma { margin-left: auto; font-size: 13px; text-align: right; }
   .mini .ma b { font-size: 20px; font-weight: 500; display: block; }
   .mini .ma button { padding: 8px 12px; font-size: 10px; }
@@ -132,6 +134,12 @@
     .tright .val { font-size: 22px; }
     .tright .lbl { font-size: 10px; letter-spacing: .12em; }
     .tright .sub { font-size: 12px; margin-top: 8px; }
+    .mini { gap: 10px; padding: 8px 12px; }
+    .mini .mc { font-size: 28px; }
+    .mini .mt { font-size: 14px; padding-left: 10px; }
+    .mini .mt .ml { font-size: 9px; letter-spacing: .1em; width: 4.6em; }
+    .mini .ma b { font-size: 16px; }
+    .mini .ma .ml { display: none; }
     .part { font-size: 30px; }
     .script { font-size: 26px; line-height: 1.45; }
     .script .tl { font-size: 19px; }
@@ -183,6 +191,7 @@
       <div class="part" id="part">—</div>
       <div class="mini" id="mini" aria-hidden="true">
         <div class="mc" id="miniCount">0:00</div><div class="ml" id="miniLabel">sisa waktu<br>time left</div>
+        <div class="mt" id="miniTimes"></div>
         <div class="ma" id="miniAudio"></div>
       </div>
       <div class="timing" id="timing">
@@ -538,14 +547,20 @@ function paintMini() {
   const c = $("count"), m = $("miniCount");
   m.textContent = c.textContent; m.className = "mc" + (c.classList.contains("over") ? " over" : c.classList.contains("warn") ? " warn" : "");
   $("miniLabel").innerHTML = st.started ? "sisa waktu<br>time left" : "durasi<br>length";
+  const s = STEPS[view()];
+  if (s) $("miniTimes").innerHTML = `<div><span class="ml">Mulai</span>${fmtClock(s.plan)}</div><div><span class="ml">Selesai</span>${fmtClock(s.plan + s.dur * 1e3)}</div>`;
   const playing = clipId && !clip.paused;
   $("miniAudio").innerHTML = playing ? `<span class="ml">Audio · ${esc(clipId)}</span><b>${fmtDur(clip.currentTime)} / ${fmtDur(clip.duration || 0)}</b>` : "";
 }
-new IntersectionObserver(([e]) => {
-  miniOn = !e.isIntersecting && !$("run").hidden && e.boundingClientRect.top < 0;
-  $("mini").classList.toggle("show", miniOn); if (miniOn) { placeMini(); paintMini(); }
-}, { threshold: 0 }).observe($("timing"));
-addEventListener("resize", () => miniOn && placeMini());
+function checkMini() {
+  const hd = document.querySelector("header"), top = getComputedStyle(hd).position === "sticky" ? hd.getBoundingClientRect().bottom : 0;
+  const on = !$("run").hidden && $("timing").getBoundingClientRect().bottom < top;
+  if (on !== miniOn) { miniOn = on; $("mini").classList.toggle("show", on); }
+  if (on) { placeMini(); paintMini(); }
+}
+addEventListener("scroll", checkMini, { passive: true });
+addEventListener("resize", checkMini);
+setInterval(checkMini, 500);
 setInterval(paintMini, 250);
 clip.addEventListener("timeupdate", paintMini);
 
