@@ -31,39 +31,6 @@
   .card { background: transparent; }
   aside.card { border-left: 1px solid var(--line); padding-left: 28px; }
   .drawer-btn, .drawer-close, .scrim { display: none; }
-  @media (max-width: 860px) {
-    /* phone: run sheet becomes a drawer that slides in from the right */
-    aside.card { position: fixed; top: 0; right: 0; bottom: 0; width: min(88vw, 400px); z-index: 30; background: var(--bg);
-                 border-left: 1px solid var(--ink); padding: max(18px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom));
-                 overflow-y: auto; transform: translateX(100%); transition: transform .25s ease; box-shadow: none; }
-    body.drawer-open aside.card { transform: none; box-shadow: -12px 0 40px rgba(0,0,0,.12); }
-    body.drawer-open { overflow: hidden; }
-    .scrim { display: block; position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.25); opacity: 0; pointer-events: none; transition: opacity .25s; }
-    body.drawer-open .scrim { opacity: 1; pointer-events: auto; }
-    .drawer-btn { display: inline-block; font-size: 10px; padding: 10px 14px; }
-    .drawer-close { display: block; margin-left: auto; font-size: 10px; padding: 9px 12px; }
-    .drawer-head { display: flex; align-items: center; gap: 10px; }
-    ol.steps { max-height: none; }
-    .count { font-size: 64px; margin-top: 14px; }
-    .part { font-size: 27px; }
-    .script { font-size: 22px; }
-    .script .tl { font-size: 17px; }
-    main { grid-template-columns: minmax(0, 1fr); }
-    .clip button { min-width: 0; width: 100%; white-space: normal; }
-    #run .controls button { white-space: normal; line-height: 1.3; flex: 1; }
-    #run .controls button.primary { flex: 1.7; }
-    .act { font-size: 20px; }
-    /* Back / Next stay at the bottom of the screen */
-    #run .controls { position: sticky; bottom: 0; background: var(--bg); padding: 12px 0 max(12px, env(safe-area-inset-bottom)); margin-top: 18px; border-top: 1px solid var(--line); }
-    #run .controls { flex-wrap: nowrap; gap: 8px; }
-    #run .controls button { padding: 14px 10px; font-size: 10px; letter-spacing: .08em; }
-    /* header stays on top: names, clock and the Run sheet button */
-    header { position: sticky; top: 0; z-index: 10; background: var(--bg); padding-top: 10px; padding-bottom: 10px; align-items: center; flex-wrap: nowrap; margin: 0 -18px; padding-left: 18px; padding-right: 18px; }
-    header { gap: 10px; }
-    .brand { font-size: 0; min-width: 0; flex: 1 1 auto; } .brand b { font-size: 18px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .clock { font-size: 18px; white-space: nowrap; flex: none; } .clock small { display: none; }
-    .drawer-btn { flex: none; padding: 9px 10px; }
-  }
   .kicker { font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
   .part { font-family: var(--serif); font-size: 34px; font-weight: 500; line-height: 1.15; margin: 10px 0 6px; }
   .planned { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
@@ -128,6 +95,43 @@
   .music input[type=range] { width: 90px; accent-color: var(--ink); }
   .music .lvl { font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 8px; color: var(--ink); }
   .music .file { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+  @media (max-width: 860px) {
+    /* phone: run sheet becomes a drawer that slides in from the right */
+    aside.card { position: fixed; top: 0; right: 0; bottom: 0; width: min(88vw, 400px); z-index: 30; background: var(--bg);
+                 border-left: 1px solid var(--ink); padding: max(18px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom));
+                 overflow-y: auto; transform: translateX(100%); transition: transform .25s ease; box-shadow: none; }
+    body.drawer-open aside.card { transform: none; box-shadow: -12px 0 40px rgba(0,0,0,.12); }
+    body.drawer-open { overflow: hidden; }
+    .scrim { display: block; position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.25); opacity: 0; pointer-events: none; transition: opacity .25s; }
+    body.drawer-open .scrim { opacity: 1; pointer-events: auto; }
+    .drawer-btn { display: inline-block; font-size: 10px; padding: 10px 14px; }
+    .drawer-close { display: block; margin-left: auto; font-size: 10px; padding: 9px 12px; }
+    .drawer-head { display: flex; align-items: center; gap: 10px; }
+    ol.steps { max-height: none; }
+    .count { font-size: 80px; margin-top: 14px; }
+    .part { font-size: 30px; }
+    .script { font-size: 26px; line-height: 1.45; }
+    .script .tl { font-size: 19px; }
+    main { grid-template-columns: minmax(0, 1fr); }
+    .clip button { min-width: 0; width: 100%; white-space: normal; padding: 24px 18px; font-size: 16px; letter-spacing: .08em; text-align: center; min-height: 72px; }
+    .clip .info { font-size: 14px; width: 100%; text-align: center; }
+    .planned { font-size: 16px; line-height: 1.5; color: var(--soft); }
+    .kicker { font-size: 12px; }
+    .count-label { font-size: 12px; }
+    #run .controls button { white-space: normal; line-height: 1.3; flex: 1; font-size: 12px; padding: 16px 8px; }
+    #run .controls button.primary { flex: 1.7; }
+    .act { font-size: 20px; }
+    /* Back / Next stay at the bottom of the screen */
+    #run .controls { position: sticky; bottom: 0; background: var(--bg); padding: 12px 0 max(12px, env(safe-area-inset-bottom)); margin-top: 18px; border-top: 1px solid var(--line); }
+    #run .controls { flex-wrap: nowrap; gap: 8px; }
+    #run .controls button { padding: 14px 10px; font-size: 10px; letter-spacing: .08em; }
+    /* header stays on top: names, clock and the Run sheet button */
+    header { position: sticky; top: 0; z-index: 10; background: var(--bg); padding-top: 10px; padding-bottom: 10px; align-items: center; flex-wrap: nowrap; margin: 0 -18px; padding-left: 18px; padding-right: 18px; }
+    header { gap: 10px; }
+    .brand { font-size: 0; min-width: 0; flex: 1 1 auto; } .brand b { font-size: 18px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .clock { font-size: 18px; white-space: nowrap; flex: none; } .clock small { display: none; }
+    .drawer-btn { flex: none; padding: 9px 10px; }
+  }
 </style>
 </head>
 <body>
