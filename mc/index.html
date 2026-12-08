@@ -229,7 +229,7 @@
       <div class="kicker">Backsound · musik latar</div>
       <div class="row">
         <button id="btnMusicFile">Pilih file · Load music</button>
-        <button id="btnMusic" disabled>Putar · Play</button>
+        <button id="btnMusic">Putar · Play</button>
         <input type="file" id="musicFile" accept="audio/*" hidden>
       </div>
       <div class="file" id="musicName">Belum ada file · no file loaded (stays on this laptop, nothing is uploaded)</div>
@@ -238,8 +238,8 @@
         <label>Pelan · low <input type="range" id="volLo" min="0" max="100"></label>
       </div>
       <div class="lvl" id="musicLvl">—</div>
-      <p class="muted">Otomatis: pelan saat MC berbicara &amp; audio Taglish diputar; keras setelah audio terakhir di halaman selesai (kegiatan); berhenti saat tilawah Al-Qur'an &amp; doa.<br>
-        Auto: low while the MC reads and the clips play; high once the page's last clip has finished (activity); off during the Qur'an recitation and the doa.</p>
+      <p class="muted">Otomatis: pelan saat MC berbicara &amp; audio Taglish diputar; keras setelah audio terakhir di halaman selesai (kegiatan); berhenti saat tilawah Al-Qur'an &amp; doa. Saat sungkeman lagu berganti otomatis ke piano &amp; biola (audio/09-sungkeman-backsound.mp3), lalu kembali ke lagu utama.<br>
+        Auto: low while the MC reads and the clips play; high once the page's last clip has finished (activity); off during the Qur'an recitation and the doa. On the sungkeman page it cross-fades to its own piano &amp; violin track, then back to the main track.</p>
     </div>
   </aside>
 </main>
@@ -283,7 +283,7 @@ const PARTS = [
     act: "Penyerahan seserahan; foto · Gift trays handed over; photos",
     id: "Kini tiba prosesi penyerahan seserahan secara simbolis dari keluarga mempelai pria kepada mempelai wanita. Seserahan adalah hantaran berupa kebutuhan sehari-hari, sebagai lambang kesiapan dan tanggung jawab suami untuk memenuhi kebutuhan istrinya.",
     tl: "Ngayon po ang simbolikong pagbibigay ng seserahan, mga regalo mula sa pamilya ni Kamal para kay Airiam, gaya ng damit, pabango, at iba pang pang-araw-araw na gamit. Sumisimbolo ito sa pangako ng asawang lalaki na pangangalagaan at tutustusan niya ang kanyang asawa." },
-  { at: "09:30:00", name: "9. Sungkeman", mc: [15, 0],
+  { at: "09:30:00", name: "9. Sungkeman", mc: [15, 0], music: "09-sungkeman-backsound",
     cue: [["09-sungkeman", 21], [["09-sungkeman-narration-id", 48, "Indonesia"], ["09-sungkeman-narration", 60, "Taglish"]]],
     notes: { 1: "Narasi SELAMA sungkeman, diputar dari audio (MC tidak membaca): putar Indonesia dulu, lalu Taglish, setelah pasangan mulai bersimpuh · narration plays from audio while the couple kneels: Indonesian first, then Taglish" },
     act: "Sungkeman kepada kedua pasang orang tua (narasi audio di atas diputar selama sungkeman) · Couple kneels before both sets of parents (the narration audio above plays during it)",
@@ -500,6 +500,9 @@ document.addEventListener("visibilitychange", () => { if (st.started && document
 const QUIET = new Set([4, 9]);                 // PARTS index: 5. Qur'an, 10. Doa → music off during the activity
 const music = new Audio(); music.loop = true; music.preload = "auto";
 let musicOn = false, musicVol = 0, musicTarget = 0;
+/* a part with its own track (PARTS[].music, e.g. 9. Sungkeman: piano & violin) fades the main track out and its own in, same levels */
+const partMusic = new Audio(); partMusic.loop = true; partMusic.preload = "auto";
+let pmVol = 0, pmTarget = 0, pmId = null;
 const mset = Object.assign({ hi: 60, lo: 15, pos: 0 }, JSON.parse(localStorage.getItem("ka-mc-music") || "{}"));
 const msave = () => { try { localStorage.setItem("ka-mc-music", JSON.stringify(mset)); } catch (e) {} };
 $("volHi").value = mset.hi; $("volLo").value = mset.lo;
@@ -514,14 +517,25 @@ function musicLevel() {
 }
 function musicUpdate() {
   const [lvl, why] = musicLevel();
-  musicTarget = !musicOn ? 0 : lvl === "hi" ? mset.hi / 100 : lvl === "lo" ? mset.lo / 100 : 0;
+  const t = !musicOn ? 0 : lvl === "hi" ? mset.hi / 100 : lvl === "lo" ? mset.lo / 100 : 0;
+  const i = view(), own = i === null || i === undefined ? null : PARTS[STEPS[i].part].music || null;
+  if (own && own !== pmId) {                       // entering a part with its own track: start it from the top
+    pmId = own; partMusic.src = AUDIO_SRC[0](own); partMusic.onerror = () => { partMusic.onerror = null; partMusic.src = AUDIO_SRC[1](own); };
+  }
+  musicTarget = own ? 0 : t; pmTarget = own ? t : 0;
+  if (pmTarget > 0 && partMusic.paused) partMusic.play().catch(() => {});
+  if (!music.src) musicTarget = 0;
   const word = { hi: "KERAS · HIGH", lo: "PELAN · LOW", off: "MATI · OFF" }[lvl];
-  $("musicLvl").textContent = musicOn ? `${word} (${Math.round(musicTarget * 100)}%) — ${why}` : `Berhenti · paused — next level ${word}`;
+  $("musicLvl").textContent = musicOn ? `${word} (${Math.round(t * 100)}%) — ${why}${own ? " · lagu sungkeman · own track" : ""}` : `Berhenti · paused — next level ${word}`;
 }
 setInterval(() => {                              // smooth fade, ~1.5 s from high to low
   const step = 0.04, d = musicTarget - musicVol;
   musicVol = Math.abs(d) <= step ? musicTarget : musicVol + Math.sign(d) * step;
   music.volume = Math.max(0, Math.min(1, musicVol));
+  const dp = pmTarget - pmVol;
+  pmVol = Math.abs(dp) <= step / 2 ? pmTarget : pmVol + Math.sign(dp) * step / 2;   // ~3 s cross-fade
+  partMusic.volume = Math.max(0, Math.min(1, pmVol));
+  if (pmVol === 0 && pmTarget === 0 && !partMusic.paused) { partMusic.pause(); if (!PARTS[STEPS[view()]?.part]?.music) pmId = null; }
   if (musicOn && !music.paused && music.currentTime) { mset.pos = music.currentTime; }
 }, 50);
 setInterval(msave, 5000);
@@ -534,7 +548,7 @@ $("musicFile").onchange = e => {
   $("musicName").textContent = f.name; $("btnMusic").disabled = false; musicUpdate();
 };
 $("btnMusic").onclick = async () => {
-  if (!musicOn) { musicOn = true; try { await music.play(); } catch (e) { musicOn = false; } }
+  if (!musicOn) { musicOn = true; if (music.src) { try { await music.play(); } catch (e) { musicOn = false; } } }
   else { musicOn = false; musicUpdate(); setTimeout(() => { if (!musicOn) music.pause(); }, 1600); }
   $("btnMusic").textContent = musicOn ? "Jeda · Pause" : "Putar · Play"; musicUpdate();
 };
