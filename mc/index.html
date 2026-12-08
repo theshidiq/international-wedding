@@ -73,6 +73,7 @@
   .para:first-of-type { border-top: 0; padding-top: 0; }
   .para .n { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
   .para .script { margin-top: 10px; }
+  .para .pnote { margin-top: 8px; display: inline-block; font-size: 13px; letter-spacing: .04em; border: 1px solid var(--ink); padding: 6px 10px; }
   .clip { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 16px; }
   .clip button { padding: 14px 18px; font-size: 12px; min-width: 260px; text-align: left; }
   .clip button.nextclip { background: var(--ink); color: var(--bg); }
@@ -282,10 +283,11 @@ const PARTS = [
     act: "Penyerahan seserahan; foto · Gift trays handed over; photos",
     id: "Kini tiba prosesi penyerahan seserahan secara simbolis dari keluarga mempelai pria kepada mempelai wanita. Seserahan adalah hantaran berupa kebutuhan sehari-hari, sebagai lambang kesiapan dan tanggung jawab suami untuk memenuhi kebutuhan istrinya.",
     tl: "Ngayon po ang simbolikong pagbibigay ng seserahan, mga regalo mula sa pamilya ni Kamal para kay Airiam, gaya ng damit, pabango, at iba pang pang-araw-araw na gamit. Sumisimbolo ito sa pangako ng asawang lalaki na pangangalagaan at tutustusan niya ang kanyang asawa." },
-  { at: "09:30:00", name: "9. Sungkeman", mc: 15, cue: ["09-sungkeman", 21],
-    act: "Sungkeman kepada kedua pasang orang tua · Couple kneels before both sets of parents",
-    id: "Prosesi sungkeman. Kedua mempelai akan bersimpuh memohon doa restu dan maaf kepada kedua orang tua, sebagai tanda bakti dan terima kasih atas kasih sayang yang telah diberikan.",
-    tl: "Ngayon po ang sungkeman. Luluhod ang mag-asawa sa harap ng kanilang mga magulang para humingi ng basbas at kapatawaran, bilang pasasalamat sa lahat ng pagmamahal at pagpapalaki sa kanila. Maaari pong yakapin at basbasan ng mga magulang ang mag-asawa." },
+  { at: "09:30:00", name: "9. Sungkeman", mc: [15, 60], cue: [["09-sungkeman", 21], ["09-sungkeman-narration", 62]],
+    notes: { 1: "Narasi · dibacakan pelan SELAMA sungkeman berlangsung, setelah pasangan mulai bersimpuh · narration, read softly WHILE the couple kneels" },
+    act: "Sungkeman kepada kedua pasang orang tua (narasi di atas dibacakan selama sungkeman) · Couple kneels before both sets of parents (narration above is read during it)",
+    id: "Prosesi sungkeman. Kedua mempelai akan bersimpuh memohon doa restu dan maaf kepada kedua orang tua, sebagai tanda bakti dan terima kasih atas kasih sayang yang telah diberikan.\n\nHadirin yang berbahagia, di hadapan kita kini kedua mempelai bersimpuh di hadapan ayah dan ibunda. Di pangkuan inilah dahulu mereka ditimang, dan dari tangan-tangan inilah mereka belajar melangkah. Setiap doa di malam-malam yang panjang, setiap lelah yang tak pernah dikeluhkan, kini berbuah kebahagiaan di hari ini. Kamal bersimpuh memohon restu dan berterima kasih atas kasih sayang yang tak pernah putus. Airiam pun bersimpuh di hadapan ayah dan ibunya yang datang jauh dari Filipina, memohon doa untuk langkah barunya di tanah yang baru. Ayah, ibu, terima kasih atas segalanya. Maafkan segala khilaf kami. Restuilah langkah kami, karena restu orang tua adalah jalan menuju kebahagiaan. Semoga Allah membalas kasih sayang ayah dan ibu dengan sebaik-baik balasan.",
+    tl: "Ngayon po ang sungkeman. Luluhod ang mag-asawa sa harap ng kanilang mga magulang para humingi ng basbas at kapatawaran, bilang pasasalamat sa lahat ng pagmamahal at pagpapalaki sa kanila. Maaari pong yakapin at basbasan ng mga magulang ang mag-asawa.\n\nMga minamahal naming panauhin, nakaluhod na ngayon ang mag-asawa sa harap ng kanilang mga magulang. Sa kandungang ito sila minsang inugoy, at sa mga kamay na ito sila natutong humakbang. Bawat dasal sa mahahabang gabi, bawat pagod na hindi idinaing, ay nagbunga ng kaligayahan ngayong araw. Lumuluhod si Kamal upang humingi ng basbas at magpasalamat sa pagmamahal na hindi nauubos. Lumuluhod din si Airiam sa harap ng kanyang ama at ina na nanggaling pa sa Pilipinas, humihingi ng dasal para sa bagong yugto ng kanyang buhay sa bagong lupain. Ama, Ina, salamat po sa lahat. Patawarin po ninyo ang aming mga pagkukulang. Basbasan po ninyo ang aming bagong landas, dahil ang basbas ng magulang ang daan tungo sa kaligayahan. Nawa'y gantimpalaan ng Diyos ang inyong pagmamahal." },
   { at: "09:38:00", name: "10. Doa", mc: 15, cue: ["10-prayer", 22],
     act: "Doa untuk kedua mempelai · Prayer for the couple",
     id: "Marilah kita menundukkan kepala, memohon kepada Allah SWT agar rumah tangga kedua mempelai menjadi keluarga yang sakinah, mawaddah, wa rahmah. Doa akan dipimpin oleh ……… Kepadanya kami persilakan.",
@@ -390,7 +392,7 @@ function renderStage() {
     <div class="row"><div class="lbl">Selesai · end</div><div class="val">${fmtClock(s.plan + s.dur * 1e3)}</div></div>
     <div class="sub">MC + audio ≈ ${fmtDur(s.talk)}</div>`;
   const n = s.paras.length;
-  let body = s.paras.map((q, k) => `<div class="para">${n > 1 ? `<div class="n">Paragraf ${k + 1} / ${n}</div>` : ""}
+  let body = s.paras.map((q, k) => `<div class="para">${n > 1 ? `<div class="n">Paragraf ${k + 1} / ${n}</div>` : ""}${p.notes && p.notes[k] ? `<div class="pnote">${esc(p.notes[k])}</div>` : ""}
     <div class="script">${esc(q.id)}${st.tl ? `<div class="tl">${esc(q.tl)}</div>` : ""}</div>
     <div class="clip"><button data-clip="${esc(q.cue[0])}" data-sec="${q.cue[1]}"></button><span class="info"></span></div>
     ${k === n - 1 && p.cueNote ? `<div class="muted" style="margin-top:8px">${esc(p.cueNote)}</div>` : ""}</div>`).join("");
