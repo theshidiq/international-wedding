@@ -283,9 +283,10 @@ const PARTS = [
     act: "Penyerahan seserahan; foto · Gift trays handed over; photos",
     id: "Kini tiba prosesi penyerahan seserahan secara simbolis dari keluarga mempelai pria kepada mempelai wanita. Seserahan adalah hantaran berupa kebutuhan sehari-hari, sebagai lambang kesiapan dan tanggung jawab suami untuk memenuhi kebutuhan istrinya.",
     tl: "Ngayon po ang simbolikong pagbibigay ng seserahan, mga regalo mula sa pamilya ni Kamal para kay Airiam, gaya ng damit, pabango, at iba pang pang-araw-araw na gamit. Sumisimbolo ito sa pangako ng asawang lalaki na pangangalagaan at tutustusan niya ang kanyang asawa." },
-  { at: "09:30:00", name: "9. Sungkeman", mc: [15, 60], cue: [["09-sungkeman", 21], ["09-sungkeman-narration", 62]],
-    notes: { 1: "Narasi · dibacakan pelan SELAMA sungkeman berlangsung, setelah pasangan mulai bersimpuh · narration, read softly WHILE the couple kneels" },
-    act: "Sungkeman kepada kedua pasang orang tua (narasi di atas dibacakan selama sungkeman) · Couple kneels before both sets of parents (narration above is read during it)",
+  { at: "09:30:00", name: "9. Sungkeman", mc: [15, 0],
+    cue: [["09-sungkeman", 21], [["09-sungkeman-narration-id", 48, "Indonesia"], ["09-sungkeman-narration", 60, "Taglish"]]],
+    notes: { 1: "Narasi SELAMA sungkeman, diputar dari audio (MC tidak membaca): putar Indonesia dulu, lalu Taglish, setelah pasangan mulai bersimpuh · narration plays from audio while the couple kneels: Indonesian first, then Taglish" },
+    act: "Sungkeman kepada kedua pasang orang tua (narasi audio di atas diputar selama sungkeman) · Couple kneels before both sets of parents (the narration audio above plays during it)",
     id: "Prosesi sungkeman. Kedua mempelai akan bersimpuh memohon doa restu dan maaf kepada kedua orang tua, sebagai tanda bakti dan terima kasih atas kasih sayang yang telah diberikan.\n\nHadirin yang berbahagia, di hadapan kita kini kedua mempelai bersimpuh di hadapan ayah dan ibunda. Di pangkuan inilah dahulu mereka ditimang, dan dari tangan-tangan inilah mereka belajar melangkah. Setiap doa di malam-malam yang panjang, setiap lelah yang tak pernah dikeluhkan, kini berbuah kebahagiaan di hari ini. Kamal bersimpuh memohon restu dan berterima kasih atas kasih sayang yang tak pernah putus. Airiam pun bersimpuh di hadapan ayah dan ibunya yang datang jauh dari Filipina, memohon doa untuk langkah barunya di tanah yang baru. Ayah, ibu, terima kasih atas segalanya. Maafkan segala khilaf kami. Restuilah langkah kami, karena restu orang tua adalah jalan menuju kebahagiaan. Semoga Allah membalas kasih sayang ayah dan ibu dengan sebaik-baik balasan.",
     tl: "Ngayon po ang sungkeman. Luluhod ang mag-asawa sa harap ng kanilang mga magulang para humingi ng basbas at kapatawaran, bilang pasasalamat sa lahat ng pagmamahal at pagpapalaki sa kanila. Maaari pong yakapin at basbasan ng mga magulang ang mag-asawa.\n\nMga minamahal naming panauhin, nakaluhod na ngayon ang mag-asawa sa harap ng kanilang mga magulang. Sa kandungang ito sila minsang inugoy, at sa mga kamay na ito sila natutong humakbang. Bawat dasal sa mahahabang gabi, bawat pagod na hindi idinaing, ay nagbunga ng kaligayahan ngayong araw. Lumuluhod si Kamal upang humingi ng basbas at magpasalamat sa pagmamahal na hindi nauubos. Lumuluhod din si Airiam sa harap ng kanyang ama at ina na nanggaling pa sa Pilipinas, humihingi ng dasal para sa bagong yugto ng kanyang buhay sa bagong lupain. Ama, Ina, salamat po sa lahat. Patawarin po ninyo ang aming mga pagkukulang. Basbasan po ninyo ang aming bagong landas, dahil ang basbas ng magulang ang daan tungo sa kaligayahan. Nawa'y gantimpalaan ng Diyos ang inyong pagmamahal." },
   { at: "09:38:00", name: "10. Doa", mc: 15, cue: ["10-prayer", 22],
@@ -315,8 +316,8 @@ const STEPS = PARTS.map((p, i) => {
   const mcs = [].concat(p.mc), cues = Array.isArray(p.cue[0]) ? p.cue : [p.cue], n = mcs.length;
   const ids = n > 1 ? p.id.split("\n\n") : [p.id], tls = n > 1 ? (p.tl || "").split("\n\n") : [p.tl || ""];
   if (ids.length !== n || cues.length !== n || tls.length !== n) console.error("paragraph count mismatch in", p.name);
-  const paras = mcs.map((sec, k) => ({ id: ids[k], tl: tls[k], mc: sec, cue: cues[k] }));
-  const talk = mcs.reduce((a, b) => a + b, 0) + cues.reduce((a, c) => a + c[1], 0);
+  const paras = mcs.map((sec, k) => ({ id: ids[k], tl: tls[k], mc: sec, clips: Array.isArray(cues[k][0]) ? cues[k] : [cues[k]] }));
+  const talk = mcs.reduce((a, b) => a + b, 0) + paras.reduce((a, q) => a + q.clips.reduce((b, c) => b + c[1], 0), 0);
   return { part: i, plan: t0, dur: (next - t0) / 1e3, paras, talk };
 });
 
@@ -338,7 +339,7 @@ const shift = () => st.started && Math.abs(st.started - STEPS[0].plan) > 3600e3 
 /* ---- Taglish clips ---- */
 const clip = new Audio(); clip.preload = "auto";
 let clipId = null, clipTry = 0;
-const clipsOf = s => s.paras.map(q => q.cue[0]);
+const clipsOf = s => s.paras.flatMap(q => q.clips.map(c => c[0]));
 const allPlayed = s => clipsOf(s).every(id => played()[id]);
 const nextClip = s => clipsOf(s).find(id => !played()[id]);
 function playClip(id) {
@@ -365,7 +366,8 @@ function paintClips(msg) {
   document.querySelectorAll("[data-clip]").forEach(b => {
     const id = b.dataset.clip, sec = +b.dataset.sec, playing = clipId === id && !clip.paused, done = played()[id];
     b.className = playing ? "nextclip" : done ? "played" : id === nxt ? "nextclip" : "";
-    b.textContent = playing ? "■ Stop" : done ? "✓ Sudah diputar · Putar lagi" : "▶ Putar audio Taglish · Play";
+    const lang = b.dataset.label || "Taglish";
+    b.textContent = playing ? "■ Stop" : done ? `✓ ${lang} sudah diputar · Putar lagi` : `▶ Putar audio ${lang} · Play`;
     const info = b.parentNode.querySelector(".info");
     info.innerHTML = playing ? `<b>${fmtDur(clip.currentTime)} / ${fmtDur(clip.duration || sec)}</b> · ${esc(id)}`
       : `${esc(id)} · ≈${sec} s` + (msg && msg.includes(id) ? ` · <b>${esc(msg)}</b>` : "");
@@ -375,8 +377,8 @@ function paintClips(msg) {
 function renderList() {
   $("steps").innerHTML = STEPS.map((s, i) => {
     const p = PARTS[s.part], cls = ["head", st.started && i < st.idx ? "done" : "", i === view() ? "cur" : ""].join(" ");
-    const n = s.paras.length, got = clipsOf(s).filter(id => played()[id]).length;
-    const sub = `${n > 1 ? n + " paragraf · " : ""}audio ${got}/${n}`;
+    const n = s.paras.length, all = clipsOf(s), got = all.filter(id => played()[id]).length;
+    const sub = `${n > 1 ? n + " paragraf · " : ""}audio ${got}/${all.length}`;
     const actual = st.starts[i] ? fmtClock(st.starts[i]) : "";
     return `<li class="${cls}" data-i="${i}"><span class="t">${fmtClock(s.plan)}</span><span><b>${esc(p.name)}</b><br><span class="muted">${sub}</span></span><span class="a">${actual}</span></li>`;
   }).join("");
@@ -394,7 +396,7 @@ function renderStage() {
   const n = s.paras.length;
   let body = s.paras.map((q, k) => `<div class="para">${n > 1 ? `<div class="n">Paragraf ${k + 1} / ${n}</div>` : ""}${p.notes && p.notes[k] ? `<div class="pnote">${esc(p.notes[k])}</div>` : ""}
     <div class="script">${esc(q.id)}${st.tl ? `<div class="tl">${esc(q.tl)}</div>` : ""}</div>
-    <div class="clip"><button data-clip="${esc(q.cue[0])}" data-sec="${q.cue[1]}"></button><span class="info"></span></div>
+    ${q.clips.map(c => `<div class="clip"><button data-clip="${esc(c[0])}" data-sec="${c[1]}"${c[2] ? ` data-label="${esc(c[2])}"` : ""}></button><span class="info"></span></div>`).join("")}
     ${k === n - 1 && p.cueNote ? `<div class="muted" style="margin-top:8px">${esc(p.cueNote)}</div>` : ""}</div>`).join("");
   if (!p.noAct) body += `<div class="act"><span class="kicker">Lalu kegiatan · then the activity</span>${esc(p.act)}</div>`;
   else body += `<div class="act"><span class="kicker">Lalu · then</span>Langsung ke bagian berikutnya · straight on to the next part</div>`;
