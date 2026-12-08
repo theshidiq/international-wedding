@@ -294,7 +294,7 @@ const PARTS = [
     id: "Marilah kita menundukkan kepala, memohon kepada Allah SWT agar rumah tangga kedua mempelai menjadi keluarga yang sakinah, mawaddah, wa rahmah. Doa akan dipimpin oleh ……… Kepadanya kami persilakan.",
     tl: "Iyuko po natin ang ating mga ulo para sa panalangin. Ipagdasal po natin na ang pagsasama nina Kamal at Airiam ay mapuno ng kapayapaan (sakinah), pagmamahalan (mawaddah), at awa (rahmah). Maaari po kayong manalangin sa sarili ninyong paraan." },
   { at: "09:43:00", name: "11. Penutupan & ramah tamah makan siang", mc: [15, 10], cue: [["11-closing-lunch-1", 16], ["11-closing-lunch-2", 14]],
-    act: "Makan siang, ramah tamah, foto bersama · Lunch, ramah tamah, group photos", end: "11:30:00",
+    act: "Makan siang, ramah tamah, foto bersama · Lunch, ramah tamah, group photos",
     id: "Alhamdulillah, rangkaian acara inti telah selesai. Atas nama kedua mempelai dan keluarga, kami mengucapkan terima kasih atas kehadiran dan doa Bapak/Ibu sekalian. Mohon maaf apabila ada kekurangan.\n\nSelanjutnya kami persilakan untuk menikmati hidangan makan siang dan beramah tamah. Sesi foto bersama mempelai akan dipandu oleh tim fotografer. Wassalamu'alaikum warahmatullahi wabarakatuh.",
     tl: "Salamat po sa Diyos, tapos na ang pangunahing bahagi ng programa. Sa ngalan nina Kamal at Airiam at ng kanilang mga pamilya, maraming salamat po sa inyong pagdalo at mga dasal. Patawarin po ninyo kami kung may pagkukulang.\n\nInaanyayahan na po kayong kumain ng tanghalian at makipagkuwentuhan. Tatawagin po kayo ng photographer para sa group photos kasama ang mag-asawa. Maraming salamat po!" },
 ];
@@ -312,12 +312,13 @@ const fmtDur = sec => { const neg = sec < 0; sec = Math.abs(Math.round(sec));
    Clip files: audio/<id>.mp3 next to this page; if missing there, the local translator server (localhost:3000) is tried. */
 const AUDIO_SRC = [id => `audio/${id}.mp3`, id => `http://localhost:3000/audio/scripts/${id}.mp3`];
 const STEPS = PARTS.map((p, i) => {
-  const t0 = wibMs(p.at), next = i + 1 < PARTS.length ? wibMs(PARTS[i + 1].at) : wibMs(p.end);
+  const t0 = wibMs(p.at);   // a part runs until the next one starts; the last one runs only as long as its speech (MC + clips)
   const mcs = [].concat(p.mc), cues = Array.isArray(p.cue[0]) ? p.cue : [p.cue], n = mcs.length;
   const ids = n > 1 ? p.id.split("\n\n") : [p.id], tls = n > 1 ? (p.tl || "").split("\n\n") : [p.tl || ""];
   if (ids.length !== n || cues.length !== n || tls.length !== n) console.error("paragraph count mismatch in", p.name);
   const paras = mcs.map((sec, k) => ({ id: ids[k], tl: tls[k], mc: sec, clips: Array.isArray(cues[k][0]) ? cues[k] : [cues[k]] }));
   const talk = mcs.reduce((a, b) => a + b, 0) + paras.reduce((a, q) => a + q.clips.reduce((b, c) => b + c[1], 0), 0);
+  const next = i + 1 < PARTS.length ? wibMs(PARTS[i + 1].at) : p.end ? wibMs(p.end) : t0 + talk * 1e3;
   return { part: i, plan: t0, dur: (next - t0) / 1e3, paras, talk };
 });
 
