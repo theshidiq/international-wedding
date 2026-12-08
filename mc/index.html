@@ -30,7 +30,40 @@
   @media (max-width: 860px) { main { grid-template-columns: 1fr; gap: 28px; } .clock { font-size: 32px; } body { padding-left: 18px; padding-right: 18px; } }
   .card { background: transparent; }
   aside.card { border-left: 1px solid var(--line); padding-left: 28px; }
-  @media (max-width: 860px) { aside.card { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 20px; } }
+  .drawer-btn, .drawer-close, .scrim { display: none; }
+  @media (max-width: 860px) {
+    /* phone: run sheet becomes a drawer that slides in from the right */
+    aside.card { position: fixed; top: 0; right: 0; bottom: 0; width: min(88vw, 400px); z-index: 30; background: var(--bg);
+                 border-left: 1px solid var(--ink); padding: max(18px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom));
+                 overflow-y: auto; transform: translateX(100%); transition: transform .25s ease; box-shadow: none; }
+    body.drawer-open aside.card { transform: none; box-shadow: -12px 0 40px rgba(0,0,0,.12); }
+    body.drawer-open { overflow: hidden; }
+    .scrim { display: block; position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.25); opacity: 0; pointer-events: none; transition: opacity .25s; }
+    body.drawer-open .scrim { opacity: 1; pointer-events: auto; }
+    .drawer-btn { display: inline-block; font-size: 10px; padding: 10px 14px; }
+    .drawer-close { display: block; margin-left: auto; font-size: 10px; padding: 9px 12px; }
+    .drawer-head { display: flex; align-items: center; gap: 10px; }
+    ol.steps { max-height: none; }
+    .count { font-size: 64px; margin-top: 14px; }
+    .part { font-size: 27px; }
+    .script { font-size: 22px; }
+    .script .tl { font-size: 17px; }
+    main { grid-template-columns: minmax(0, 1fr); }
+    .clip button { min-width: 0; width: 100%; white-space: normal; }
+    #run .controls button { white-space: normal; line-height: 1.3; flex: 1; }
+    #run .controls button.primary { flex: 1.7; }
+    .act { font-size: 20px; }
+    /* Back / Next stay at the bottom of the screen */
+    #run .controls { position: sticky; bottom: 0; background: var(--bg); padding: 12px 0 max(12px, env(safe-area-inset-bottom)); margin-top: 18px; border-top: 1px solid var(--line); }
+    #run .controls { flex-wrap: nowrap; gap: 8px; }
+    #run .controls button { padding: 14px 10px; font-size: 10px; letter-spacing: .08em; }
+    /* header stays on top: names, clock and the Run sheet button */
+    header { position: sticky; top: 0; z-index: 10; background: var(--bg); padding-top: 10px; padding-bottom: 10px; align-items: center; flex-wrap: nowrap; margin: 0 -18px; padding-left: 18px; padding-right: 18px; }
+    header { gap: 10px; }
+    .brand { font-size: 0; min-width: 0; flex: 1 1 auto; } .brand b { font-size: 18px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .clock { font-size: 18px; white-space: nowrap; flex: none; } .clock small { display: none; }
+    .drawer-btn { flex: none; padding: 9px 10px; }
+  }
   .kicker { font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
   .part { font-family: var(--serif); font-size: 34px; font-weight: 500; line-height: 1.15; margin: 10px 0 6px; }
   .planned { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
@@ -101,7 +134,9 @@
 <header>
   <div class="brand"><b>Kamal &amp; Airiam</b>MC run sheet · Resepsi pernikahan · Kamis, 10 Desember 2026 · Horison Tasikmalaya</div>
   <div class="clock" id="clock">--:--:--<small>WIB</small></div>
+  <button class="drawer-btn" id="btnDrawer" aria-controls="sheet" aria-expanded="false">☰ Run sheet</button>
 </header>
+<div class="scrim" id="scrim"></div>
 
 <main>
   <section class="card" id="stage">
@@ -135,8 +170,8 @@
     </div>
   </section>
 
-  <aside class="card">
-    <div class="kicker">Run sheet · jadwal</div>
+  <aside class="card" id="sheet">
+    <div class="drawer-head"><div class="kicker">Run sheet · jadwal</div><button class="drawer-close" id="btnDrawerClose">Tutup · Close ✕</button></div>
     <ol class="steps" id="steps"></ol>
     <div class="tools">
       <button id="btnTL">Terjemahan TL: tampil</button>
@@ -372,7 +407,7 @@ function show() {
 
 function go(i) {
   if (i < 0 || i >= STEPS.length) return;
-  stopClip();
+  stopClip(); window.scrollTo(0, 0);
   st.idx = i;
   if (!st.starts[i]) st.starts[i] = Date.now();
   save(); show();
@@ -381,13 +416,19 @@ function go(i) {
 $("btnStart").onclick = () => { stopClip(); pv = null; st.started = Date.now(); st.idx = 0; st.starts = [st.started]; save(); show(); keepAwake(); };
 $("btnPreview").onclick = () => { pv = 0; pvPlayed = {}; show(); };
 $("btnExit").onclick = () => { stopClip(); pv = null; show(); };
-$("btnNext").onclick = () => { if (!st.started) { if (pv + 1 < STEPS.length) { stopClip(); pv++; show(); } return; } if (st.idx + 1 < STEPS.length) { st.starts[st.idx + 1] = Date.now(); go(st.idx + 1); } };
-$("btnBack").onclick = () => { if (!st.started) { if (pv > 0) { stopClip(); pv--; show(); } return; } go(st.idx - 1); };
+$("btnNext").onclick = () => { if (!st.started) { if (pv + 1 < STEPS.length) { stopClip(); pv++; show(); window.scrollTo(0, 0); } return; } if (st.idx + 1 < STEPS.length) { st.starts[st.idx + 1] = Date.now(); go(st.idx + 1); } };
+$("btnBack").onclick = () => { if (!st.started) { if (pv > 0) { stopClip(); pv--; show(); window.scrollTo(0, 0); } return; } go(st.idx - 1); };
 $("btnTL").onclick = () => { st.tl = !st.tl; save(); show(); };
 $("btnReset").onclick = () => { if (confirm("Reset? Waktu yang tercatat akan dihapus · Clears the recorded times.")) { stopClip(); st = { started: null, idx: 0, starts: [], tl: st.tl, played: {} }; save(); show(); } };
+/* phone: run sheet drawer */
+const drawer = open => { document.body.classList.toggle("drawer-open", open); $("btnDrawer").setAttribute("aria-expanded", open); };
+$("btnDrawer").onclick = () => drawer(true);
+$("btnDrawerClose").onclick = () => drawer(false);
+$("scrim").onclick = () => drawer(false);
+document.addEventListener("keydown", e => { if (e.key === "Escape") drawer(false); });
 $("steps").onclick = e => { const li = e.target.closest("li"); if (!li) return;
-  if (!st.started) { stopClip(); pv = +li.dataset.i; show(); $("stage").scrollIntoView({ block: "start" }); return; }
-  if (confirm("Lompat ke bagian ini? · Jump to this part?")) go(+li.dataset.i); };
+  if (!st.started) { stopClip(); pv = +li.dataset.i; show(); drawer(false); window.scrollTo(0, 0); return; }
+  if (confirm("Lompat ke bagian ini? · Jump to this part?")) { go(+li.dataset.i); drawer(false); window.scrollTo(0, 0); } };
 document.addEventListener("keydown", e => {
   if (!st.started && pv === null) return;
   if (e.target.closest && e.target.closest("input")) return;
