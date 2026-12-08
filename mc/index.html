@@ -37,6 +37,17 @@
   .count.warn { font-weight: 400; }
   .count.over { font-weight: 500; display: inline-block; background: var(--ink); color: var(--bg); padding: 4px 16px; }
   .count-label { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+  /* mini timer: fixed at the top once the big countdown is scrolled away */
+  .mini { position: fixed; top: 0; z-index: 15; display: flex; align-items: center; gap: 16px; padding: 10px 16px;
+          background: var(--bg); border-bottom: 1px solid var(--ink); font-variant-numeric: tabular-nums;
+          transform: translateY(-120%); opacity: 0; transition: transform .2s, opacity .2s; pointer-events: none; }
+  .mini.show { transform: none; opacity: 1; pointer-events: auto; }
+  .mini .mc { font-size: 34px; font-weight: 300; line-height: 1; }
+  .mini .mc.warn { font-weight: 500; } .mini .mc.over { background: var(--ink); color: var(--bg); padding: 2px 8px; font-weight: 500; }
+  .mini .ml { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); line-height: 1.4; }
+  .mini .ma { margin-left: auto; font-size: 13px; text-align: right; }
+  .mini .ma b { font-size: 20px; font-weight: 500; display: block; }
+  .mini .ma button { padding: 8px 12px; font-size: 10px; }
   /* countdown on the left, planned start / end on the right */
   .timing { display: flex; align-items: center; justify-content: space-between; gap: 28px; margin: 22px 0 6px; }
   .timing .count { margin: 0; }
@@ -170,7 +181,11 @@
     <div id="run" hidden>
       <div class="kicker" id="kind">MC</div>
       <div class="part" id="part">—</div>
-      <div class="timing">
+      <div class="mini" id="mini" aria-hidden="true">
+        <div class="mc" id="miniCount">0:00</div><div class="ml" id="miniLabel">sisa waktu<br>time left</div>
+        <div class="ma" id="miniAudio"></div>
+      </div>
+      <div class="timing" id="timing">
         <div class="tleft">
           <div class="count" id="count">0:00</div>
           <div class="count-label" id="countLabel">sisa waktu · time left in this part</div>
@@ -510,6 +525,29 @@ $("btnMusic").onclick = async () => {
 };
 $("volHi").oninput = e => { mset.hi = +e.target.value; msave(); musicUpdate(); };
 $("volLo").oninput = e => { mset.lo = +e.target.value; msave(); musicUpdate(); };
+
+/* ---- mini timer bar: shown when the big countdown is out of view ---- */
+let miniOn = false;
+function placeMini() {
+  const r = $("stage").getBoundingClientRect(), hd = document.querySelector("header");
+  const top = getComputedStyle(hd).position === "sticky" ? hd.getBoundingClientRect().bottom : 0;
+  Object.assign($("mini").style, { left: r.left + "px", width: r.width + "px", top: Math.max(0, top) + "px" });
+}
+function paintMini() {
+  if (!miniOn) return;
+  const c = $("count"), m = $("miniCount");
+  m.textContent = c.textContent; m.className = "mc" + (c.classList.contains("over") ? " over" : c.classList.contains("warn") ? " warn" : "");
+  $("miniLabel").innerHTML = st.started ? "sisa waktu<br>time left" : "durasi<br>length";
+  const playing = clipId && !clip.paused;
+  $("miniAudio").innerHTML = playing ? `<span class="ml">Audio · ${esc(clipId)}</span><b>${fmtDur(clip.currentTime)} / ${fmtDur(clip.duration || 0)}</b>` : "";
+}
+new IntersectionObserver(([e]) => {
+  miniOn = !e.isIntersecting && !$("run").hidden && e.boundingClientRect.top < 0;
+  $("mini").classList.toggle("show", miniOn); if (miniOn) { placeMini(); paintMini(); }
+}, { threshold: 0 }).observe($("timing"));
+addEventListener("resize", () => miniOn && placeMini());
+setInterval(paintMini, 250);
+clip.addEventListener("timeupdate", paintMini);
 
 show();
 if (st.started) keepAwake();
