@@ -48,6 +48,19 @@
   .script .tl { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 20px; color: var(--soft); font-style: italic; }
   .cue { margin-top: 26px; font-family: var(--serif); font-size: 26px; line-height: 1.45; }
   .cue code { font-family: var(--sans); font-size: 15px; letter-spacing: .04em; border: 1px solid var(--ink); padding: 3px 10px; }
+  .para { margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--line); }
+  .para:first-of-type { border-top: 0; padding-top: 0; }
+  .para .n { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+  .para .script { margin-top: 10px; }
+  .clip { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 16px; }
+  .clip button { padding: 14px 18px; font-size: 12px; min-width: 260px; text-align: left; }
+  .clip button.nextclip { background: var(--ink); color: var(--bg); }
+  .clip button.nextclip:hover { background: #333; }
+  .clip button.played { color: var(--muted); border-color: var(--line); }
+  .clip .info { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .clip .info b { color: var(--ink); font-weight: 600; }
+  .act { margin-top: 30px; padding: 18px 20px; background: var(--tint); font-family: var(--serif); font-size: 24px; line-height: 1.4; }
+  .act .kicker { font-family: var(--sans); display: block; margin-bottom: 6px; }
   .next { margin-top: 26px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 14px; line-height: 1.6; }
   .next b { color: var(--ink); font-weight: 500; }
   .controls { display: flex; gap: 12px; margin-top: 22px; flex-wrap: wrap; }
@@ -99,9 +112,9 @@
       <div class="muted" id="toStartLabel">menuju jadwal mulai · until the planned start</div>
       <div class="controls"><button class="go" id="btnStart">Mulai acara · Start</button>
         <button id="btnPreview">Preview</button></div>
-      <p class="muted">Tekan <b>Mulai</b> saat acara benar-benar dimulai. Lalu tekan <b>Berikutnya</b> setiap bagian selesai.<br>
-        Press Start when the program really begins, then Next as each step ends.<br>
-        <b>Preview</b> menampilkan semua langkah tanpa memulai waktu · shows every step without starting the timer.</p>
+      <p class="muted">Tekan <b>Mulai</b> saat acara benar-benar dimulai. Satu halaman = satu bagian acara: MC membaca paragraf, lalu tekan <b>▶ Putar</b> di bawahnya untuk audio Taglish. Tekan <b>Berikutnya</b> untuk bagian berikutnya.<br>
+        Press Start when the program really begins. One page per part: the MC reads a paragraph, then press ▶ under it for the Taglish clip. Next goes to the next part.<br>
+        <b>Preview</b> menampilkan semua bagian tanpa memulai waktu · shows every part without starting the timer.</p>
     </div>
     <!-- running -->
     <div id="run" hidden>
@@ -109,7 +122,7 @@
       <div class="part" id="part">—</div>
       <div class="planned" id="planned">—</div>
       <div class="count" id="count">0:00</div>
-      <div class="count-label" id="countLabel">sisa waktu · time left in this step</div>
+      <div class="count-label" id="countLabel">sisa waktu · time left in this part</div>
       <div class="bar"><i id="bar"></i></div>
       <span class="offset" id="offset">tepat waktu · on time</span>
       <div id="body"></div>
@@ -129,7 +142,8 @@
       <button id="btnTL">Terjemahan TL: tampil</button>
       <button id="btnReset">Reset</button>
     </div>
-    <p class="muted">Times are WIB. Durations are estimates; the countdown is a guide, not a hard stop.</p>
+    <p class="muted">Times are WIB. Durations are estimates; the countdown is a guide, not a hard stop.<br>
+      Keyboard: <b>Spasi</b> = putar / stop audio berikutnya · play / stop the next clip · <b>← →</b> = bagian sebelumnya / berikutnya.</p>
     <div class="music">
       <div class="kicker">Backsound · musik latar</div>
       <div class="row">
@@ -143,8 +157,8 @@
         <label>Pelan · low <input type="range" id="volLo" min="0" max="100"></label>
       </div>
       <div class="lvl" id="musicLvl">—</div>
-      <p class="muted">Otomatis: pelan saat MC berbicara &amp; audio Taglish diputar, keras saat jeda/kegiatan, berhenti saat tilawah Al-Qur'an &amp; doa.<br>
-        Auto: low while the MC speaks and the Taglish clip plays, high in the gaps, off during the Qur'an recitation and the doa.</p>
+      <p class="muted">Otomatis: pelan saat MC berbicara &amp; audio Taglish diputar; keras setelah audio terakhir di halaman selesai (kegiatan); berhenti saat tilawah Al-Qur'an &amp; doa.<br>
+        Auto: low while the MC reads and the clips play; high once the page's last clip has finished (activity); off during the Qur'an recitation and the doa.</p>
     </div>
   </aside>
 </main>
@@ -210,30 +224,27 @@ const fmtDur = sec => { const neg = sec < 0; sec = Math.abs(Math.round(sec));
   const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
   return (neg ? "+" : "") + (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0"); };
 
-/* ---- flatten parts into steps: per paragraph MC → its Taglish clip, then the activity ----
-   A part with several paragraphs (blank line between them in id/tl) has mc: [sec, …] and cue: [[id, sec], …], one per paragraph. */
-const STEPS = [];
-PARTS.forEach((p, i) => {
+/* ---- one page per part; each paragraph has its own Taglish clip, played from this page ----
+   A part with several paragraphs (blank line between them in id/tl) has mc: [sec, …] and cue: [[id, sec], …], one per paragraph.
+   Clip files: audio/<id>.mp3 next to this page; if missing there, the local translator server (localhost:3000) is tried. */
+const AUDIO_SRC = [id => `audio/${id}.mp3`, id => `http://localhost:3000/audio/scripts/${id}.mp3`];
+const STEPS = PARTS.map((p, i) => {
   const t0 = wibMs(p.at), next = i + 1 < PARTS.length ? wibMs(PARTS[i + 1].at) : wibMs(p.end);
   const mcs = [].concat(p.mc), cues = Array.isArray(p.cue[0]) ? p.cue : [p.cue], n = mcs.length;
-  const ids = p.id.split("\n\n"), tls = (p.tl || "").split("\n\n");
-  if (n > 1 && (ids.length !== n || cues.length !== n || tls.length !== n)) console.error("paragraph count mismatch in", p.name);
-  let t = t0;
-  for (let k = 0; k < n; k++) {
-    STEPS.push({ part: i, kind: "mc", k, n, plan: t, dur: mcs[k], id: n > 1 ? ids[k] : p.id, tl: n > 1 ? tls[k] : p.tl }); t += mcs[k] * 1e3;
-    STEPS.push({ part: i, kind: "cue", k, n, cue: cues[k], plan: t, dur: cues[k][1] }); t += cues[k][1] * 1e3;
-  }
-  if (!p.noAct) STEPS.push({ part: i, kind: "act", plan: t, dur: (next - t) / 1e3 });
+  const ids = n > 1 ? p.id.split("\n\n") : [p.id], tls = n > 1 ? (p.tl || "").split("\n\n") : [p.tl || ""];
+  if (ids.length !== n || cues.length !== n || tls.length !== n) console.error("paragraph count mismatch in", p.name);
+  const paras = mcs.map((sec, k) => ({ id: ids[k], tl: tls[k], mc: sec, cue: cues[k] }));
+  const talk = mcs.reduce((a, b) => a + b, 0) + cues.reduce((a, c) => a + c[1], 0);
+  return { part: i, plan: t0, dur: (next - t0) / 1e3, paras, talk };
 });
-const para = s => s.n > 1 ? ` · paragraf ${s.k + 1}/${s.n}` : "";
-const KIND = { mc: "MC berbicara · MC speaks", cue: "Operator: putar audio Taglish · play the Taglish clip", act: "Kegiatan · Activity" };
 
 /* ---- state (kept on this device so a reload doesn't lose the place) ---- */
-const KEY = "ka-mc-v2";              // v2: steps are per paragraph (indexes changed)
-let st = { started: null, idx: 0, starts: [], tl: true };
+const KEY = "ka-mc-v3";              // v3: one page per part (indexes changed)
+let st = { started: null, idx: 0, starts: [], tl: true, played: {} };
 try { st = Object.assign(st, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
-let pv = null;                       // preview: step index being viewed before Start (not saved, no timing)
+let pv = null, pvPlayed = {};        // preview: part index being viewed before Start (not saved, no timing)
 const view = () => st.started ? st.idx : pv;
+const played = () => st.started ? st.played : pvPlayed;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
 
 const $ = id => document.getElementById(id);
@@ -242,12 +253,50 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 /* Started more than an hour away from 09:00 = a rehearsal: the schedule shifts to the moment Start was pressed. */
 const shift = () => st.started && Math.abs(st.started - STEPS[0].plan) > 3600e3 ? st.started - STEPS[0].plan : 0;
 
+/* ---- Taglish clips ---- */
+const clip = new Audio(); clip.preload = "auto";
+let clipId = null, clipTry = 0;
+const clipsOf = s => s.paras.map(q => q.cue[0]);
+const allPlayed = s => clipsOf(s).every(id => played()[id]);
+const nextClip = s => clipsOf(s).find(id => !played()[id]);
+function playClip(id) {
+  if (clipId === id && !clip.paused) { stopClip(); return; }
+  clip.pause(); clipId = id; clipTry = 0; clip.src = AUDIO_SRC[0](id);
+  clip.play().catch(() => {});
+  paintClips(); if (typeof musicUpdate === "function") musicUpdate();
+}
+function stopClip() { clip.pause(); clipId = null; paintClips(); if (typeof musicUpdate === "function") musicUpdate(); }
+clip.addEventListener("error", () => {
+  if (!clipId) return;
+  if (++clipTry < AUDIO_SRC.length) { clip.src = AUDIO_SRC[clipTry](clipId); clip.play().catch(() => {}); return; }
+  const id = clipId; clipId = null; paintClips(`Audio ${id} belum ada · not found (render the clips first)`); if (typeof musicUpdate === "function") musicUpdate();
+});
+clip.addEventListener("ended", () => {
+  const id = clipId; clipId = null;
+  if (id) { played()[id] = true; if (st.started) save(); }
+  paintClips(); renderList(); if (typeof musicUpdate === "function") musicUpdate();
+});
+clip.addEventListener("timeupdate", () => paintClips());
+function paintClips(msg) {
+  const i = view(); if (i === null || i === undefined) return;
+  const nxt = nextClip(STEPS[i]);
+  document.querySelectorAll("[data-clip]").forEach(b => {
+    const id = b.dataset.clip, sec = +b.dataset.sec, playing = clipId === id && !clip.paused, done = played()[id];
+    b.className = playing ? "nextclip" : done ? "played" : id === nxt ? "nextclip" : "";
+    b.textContent = playing ? "■ Stop" : done ? "✓ Sudah diputar · Putar lagi" : "▶ Putar audio Taglish · Play";
+    const info = b.parentNode.querySelector(".info");
+    info.innerHTML = playing ? `<b>${fmtDur(clip.currentTime)} / ${fmtDur(clip.duration || sec)}</b> · ${esc(id)}`
+      : `${esc(id)} · ≈${sec} s` + (msg && msg.includes(id) ? ` · <b>${esc(msg)}</b>` : "");
+  });
+}
+
 function renderList() {
   $("steps").innerHTML = STEPS.map((s, i) => {
-    const p = PARTS[s.part], cls = [s.kind === "mc" && !s.k ? "head" : "", st.started && i < st.idx ? "done" : "", i === view() ? "cur" : ""].join(" ");
-    const label = s.kind === "mc" ? (s.k ? `MC${para(s)}` : `<b>${esc(p.name)}</b> · MC${para(s)}`) : s.kind === "cue" ? `Audio · ${esc(s.cue[0])}` : esc(p.act.split(" · ")[0]);
+    const p = PARTS[s.part], cls = ["head", st.started && i < st.idx ? "done" : "", i === view() ? "cur" : ""].join(" ");
+    const n = s.paras.length, got = clipsOf(s).filter(id => played()[id]).length;
+    const sub = `${n > 1 ? n + " paragraf · " : ""}audio ${got}/${n}`;
     const actual = st.starts[i] ? fmtClock(st.starts[i]) : "";
-    return `<li class="${cls}" data-i="${i}"><span class="t">${fmtClock(s.plan)}</span><span>${label}</span><span class="a">${actual}</span></li>`;
+    return `<li class="${cls}" data-i="${i}"><span class="t">${fmtClock(s.plan)}</span><span><b>${esc(p.name)}</b><br><span class="muted">${sub}</span></span><span class="a">${actual}</span></li>`;
   }).join("");
   const cur = $("steps").querySelector(".cur");
   if (cur) cur.scrollIntoView({ block: "nearest" });
@@ -255,19 +304,24 @@ function renderList() {
 
 function renderStage() {
   const idx = view(), s = STEPS[idx], p = PARTS[s.part];
-  $("kind").textContent = (pv !== null && !st.started ? "PREVIEW · " : "") + KIND[s.kind];
-  $("part").textContent = p.name + (s.kind === "act" ? "" : para(s));
-  $("planned").textContent = `Jadwal · planned ${fmtClock(s.plan)} · durasi ≈ ${fmtDur(s.dur)}`;
-  let body = "";
-  if (s.kind === "mc") body = `<div class="script">${esc(s.id)}${st.tl ? `<div class="tl">${esc(s.tl)}</div>` : ""}</div>`;
-  if (s.kind === "cue") body = `<div class="cue">Putar · play <code>${esc(s.cue[0])}</code>${s.k + 1 < s.n ? `<div class="muted" style="margin-top:6px">Lalu MC lanjut ke paragraf ${s.k + 2}/${s.n} · then the MC goes on with the next paragraph</div>` : ""}${p.cueNote ? `<div class="muted" style="margin-top:6px">${esc(p.cueNote)}</div>` : ""}</div>`;
-  if (s.kind === "act") body = `<div class="cue">${esc(p.act)}</div>`;
+  $("kind").textContent = (pv !== null && !st.started ? "PREVIEW · " : "") + `Bagian ${idx + 1} dari ${STEPS.length} · Part ${idx + 1} of ${STEPS.length}`;
+  $("part").textContent = p.name;
+  $("planned").textContent = `Jadwal · planned ${fmtClock(s.plan)} · bagian ≈ ${fmtDur(s.dur)} (MC + audio ≈ ${fmtDur(s.talk)})`;
+  const n = s.paras.length;
+  let body = s.paras.map((q, k) => `<div class="para">${n > 1 ? `<div class="n">Paragraf ${k + 1} / ${n}</div>` : ""}
+    <div class="script">${esc(q.id)}${st.tl ? `<div class="tl">${esc(q.tl)}</div>` : ""}</div>
+    <div class="clip"><button data-clip="${esc(q.cue[0])}" data-sec="${q.cue[1]}"></button><span class="info"></span></div>
+    ${k === n - 1 && p.cueNote ? `<div class="muted" style="margin-top:8px">${esc(p.cueNote)}</div>` : ""}</div>`).join("");
+  if (!p.noAct) body += `<div class="act"><span class="kicker">Lalu kegiatan · then the activity</span>${esc(p.act)}</div>`;
+  else body += `<div class="act"><span class="kicker">Lalu · then</span>Langsung ke bagian berikutnya · straight on to the next part</div>`;
   $("body").innerHTML = body;
-  const n = STEPS[idx + 1];
-  $("next").innerHTML = n ? `Berikutnya · next (${fmtClock(n.plan)}): <b>${esc(PARTS[n.part].name)}</b>${n.kind === "act" ? "" : para(n)} — ${KIND[n.kind]}` : "Bagian terakhir · last step";
+  $("body").querySelectorAll("[data-clip]").forEach(b => b.onclick = () => playClip(b.dataset.clip));
+  paintClips();
+  const nx = STEPS[idx + 1];
+  $("next").innerHTML = nx ? `Berikutnya · next (${fmtClock(nx.plan)}): <b>${esc(PARTS[nx.part].name)}</b>` : "Bagian terakhir · last part";
   $("btnBack").disabled = idx === 0;
-  $("btnNext").textContent = n ? "Berikutnya · Next" : "Selesai · Done";
-  $("btnNext").disabled = !st.started && !n;
+  $("btnNext").textContent = nx ? "Bagian berikutnya · Next part" : "Selesai · Done";
+  $("btnNext").disabled = !st.started && !nx;
   tick();
 }
 
@@ -287,7 +341,7 @@ function tick() {
     if (pv === null) return;
     const s = STEPS[pv], c = $("count");
     c.textContent = fmtDur(s.dur); c.className = "count";
-    $("countLabel").textContent = "durasi langkah · step length (timer not running)";
+    $("countLabel").textContent = "durasi bagian · part length (timer not running)";
     $("bar").style.width = "0%";
     $("offset").textContent = "Pratinjau · preview — acara belum dimulai"; $("offset").className = "offset";
     return;
@@ -297,7 +351,7 @@ function tick() {
   const c = $("count");
   c.textContent = left >= 0 ? fmtDur(left) : fmtDur(left);
   c.className = "count" + (left < 0 ? " over" : left < 15 ? " warn" : "");
-  $("countLabel").textContent = left < 0 ? "lewat waktu · over time" : "sisa waktu · time left in this step";
+  $("countLabel").textContent = left < 0 ? "lewat waktu · over time" : "sisa waktu · time left in this part";
   $("bar").style.width = Math.min(100, Math.max(0, 100 * (1 - left / s.dur))) + "%";
   const off = (began - s.plan - shift()) / 1e3, o = $("offset"), rh = shift() ? " (latihan · rehearsal)" : "";
   if (Math.abs(off) < 30) { o.textContent = "tepat waktu · on time" + rh; o.className = "offset"; }
@@ -318,24 +372,27 @@ function show() {
 
 function go(i) {
   if (i < 0 || i >= STEPS.length) return;
+  stopClip();
   st.idx = i;
   if (!st.starts[i]) st.starts[i] = Date.now();
   save(); show();
 }
 
-$("btnStart").onclick = () => { pv = null; st.started = Date.now(); st.idx = 0; st.starts = [st.started]; save(); show(); keepAwake(); };
-$("btnPreview").onclick = () => { pv = 0; show(); };
-$("btnExit").onclick = () => { pv = null; show(); };
-$("btnNext").onclick = () => { if (!st.started) { if (pv + 1 < STEPS.length) { pv++; show(); } return; } if (st.idx + 1 < STEPS.length) { st.starts[st.idx + 1] = Date.now(); go(st.idx + 1); } };
-$("btnBack").onclick = () => { if (!st.started) { if (pv > 0) { pv--; show(); } return; } go(st.idx - 1); };
+$("btnStart").onclick = () => { stopClip(); pv = null; st.started = Date.now(); st.idx = 0; st.starts = [st.started]; save(); show(); keepAwake(); };
+$("btnPreview").onclick = () => { pv = 0; pvPlayed = {}; show(); };
+$("btnExit").onclick = () => { stopClip(); pv = null; show(); };
+$("btnNext").onclick = () => { if (!st.started) { if (pv + 1 < STEPS.length) { stopClip(); pv++; show(); } return; } if (st.idx + 1 < STEPS.length) { st.starts[st.idx + 1] = Date.now(); go(st.idx + 1); } };
+$("btnBack").onclick = () => { if (!st.started) { if (pv > 0) { stopClip(); pv--; show(); } return; } go(st.idx - 1); };
 $("btnTL").onclick = () => { st.tl = !st.tl; save(); show(); };
-$("btnReset").onclick = () => { if (confirm("Reset? Waktu yang tercatat akan dihapus · Clears the recorded times.")) { st = { started: null, idx: 0, starts: [], tl: st.tl }; save(); show(); } };
+$("btnReset").onclick = () => { if (confirm("Reset? Waktu yang tercatat akan dihapus · Clears the recorded times.")) { stopClip(); st = { started: null, idx: 0, starts: [], tl: st.tl, played: {} }; save(); show(); } };
 $("steps").onclick = e => { const li = e.target.closest("li"); if (!li) return;
-  if (!st.started) { pv = +li.dataset.i; show(); $("stage").scrollIntoView({ block: "start" }); return; }
-  if (confirm("Lompat ke langkah ini? · Jump to this step?")) go(+li.dataset.i); };
+  if (!st.started) { stopClip(); pv = +li.dataset.i; show(); $("stage").scrollIntoView({ block: "start" }); return; }
+  if (confirm("Lompat ke bagian ini? · Jump to this part?")) go(+li.dataset.i); };
 document.addEventListener("keydown", e => {
   if (!st.started && pv === null) return;
-  if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); $("btnNext").click(); }
+  if (e.target.closest && e.target.closest("input")) return;
+  if (e.key === " ") { e.preventDefault(); const s = STEPS[view()], id = clipId && !clip.paused ? clipId : nextClip(s); if (id) playClip(id); }
+  if (e.key === "ArrowRight") { e.preventDefault(); $("btnNext").click(); }
   if (e.key === "ArrowLeft") $("btnBack").click();
 });
 
@@ -344,8 +401,9 @@ let lock = null;
 async function keepAwake() { try { lock = await navigator.wakeLock.request("screen"); } catch (e) {} }
 document.addEventListener("visibilitychange", () => { if (st.started && document.visibilityState === "visible") keepAwake(); });
 
-/* ---- backsound: one looping track; volume follows the current step ----
-   low while the MC speaks and the Taglish clip plays, high in the gaps, off during the Qur'an recitation (part 5) and the doa (part 10).
+/* ---- backsound: one looping track; volume follows the page ----
+   low while the MC reads and the Taglish clips play (until the part's last clip has played), high in the activity and gaps,
+   off during the Qur'an recitation (part 5) and the doa (part 10).
    The file is picked from this device each time the page opens; nothing is uploaded. */
 const QUIET = new Set([4, 9]);                 // PARTS index: 5. Qur'an, 10. Doa → music off during the activity
 const music = new Audio(); music.loop = true; music.preload = "auto";
@@ -356,10 +414,11 @@ $("volHi").value = mset.hi; $("volLo").value = mset.lo;
 function musicLevel() {
   const i = view();
   if (i === null || i === undefined) return ["hi", "Menunggu acara · before the program"];
-  const s = STEPS[i];
-  if (s.kind !== "act") return ["lo", s.kind === "mc" ? "MC berbicara · MC speaking" : "Audio Taglish · Taglish clip"];
-  if (QUIET.has(s.part)) return ["off", PARTS[s.part].name.replace(/^\d+\. /, "")];
-  return ["hi", "Jeda / kegiatan · gap / activity"];
+  const s = STEPS[i], p = PARTS[s.part];
+  if (clipId && !clip.paused) return ["lo", "Audio Taglish · Taglish clip"];
+  if (!allPlayed(s) || p.noAct) return ["lo", "MC berbicara · MC speaking"];
+  if (QUIET.has(s.part)) return ["off", p.name.replace(/^\d+\. /, "")];
+  return ["hi", "Kegiatan · activity"];
 }
 function musicUpdate() {
   const [lvl, why] = musicLevel();
