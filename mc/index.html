@@ -33,11 +33,18 @@
   .drawer-btn, .drawer-close, .scrim { display: none; }
   .kicker { font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
   .part { font-family: var(--serif); font-size: 34px; font-weight: 500; line-height: 1.15; margin: 10px 0 6px; }
-  .planned { font-size: 19px; line-height: 1.45; color: var(--soft); font-variant-numeric: tabular-nums; letter-spacing: .01em; margin-top: 4px; }
   .count { font-weight: 200; font-size: 104px; font-variant-numeric: tabular-nums; line-height: 1; margin: 22px 0 6px; letter-spacing: -.01em; }
   .count.warn { font-weight: 400; }
   .count.over { font-weight: 500; display: inline-block; background: var(--ink); color: var(--bg); padding: 4px 16px; }
   .count-label { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+  /* countdown on the left, planned start / end on the right */
+  .timing { display: flex; align-items: center; justify-content: space-between; gap: 28px; margin: 22px 0 6px; }
+  .timing .count { margin: 0; }
+  .tright { text-align: right; border-left: 1px solid var(--line); padding-left: 28px; font-variant-numeric: tabular-nums; }
+  .tright .row + .row { margin-top: 10px; }
+  .tright .lbl { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+  .tright .val { font-size: 30px; font-weight: 300; line-height: 1.15; color: var(--ink); }
+  .tright .sub { margin-top: 12px; font-size: 13px; color: var(--muted); white-space: nowrap; }
   .bar { height: 1px; background: var(--line); margin: 20px 0 16px; }
   .bar i { display: block; height: 100%; background: var(--ink); width: 0; transition: width .5s linear; }
   .offset { display: inline-block; font-size: 12px; letter-spacing: .06em; padding: 5px 12px; border: 1px solid var(--line);
@@ -108,14 +115,18 @@
     .drawer-close { display: block; margin-left: auto; font-size: 10px; padding: 9px 12px; }
     .drawer-head { display: flex; align-items: center; gap: 10px; }
     ol.steps { max-height: none; }
-    .count { font-size: 80px; margin-top: 14px; }
+    .count { font-size: 64px; }
+    .timing { gap: 16px; margin-top: 14px; }
+    .tright { padding-left: 16px; }
+    .tright .val { font-size: 22px; }
+    .tright .lbl { font-size: 10px; letter-spacing: .12em; }
+    .tright .sub { font-size: 12px; margin-top: 8px; }
     .part { font-size: 30px; }
     .script { font-size: 26px; line-height: 1.45; }
     .script .tl { font-size: 19px; }
     main { grid-template-columns: minmax(0, 1fr); }
     .clip button { min-width: 0; width: 100%; white-space: normal; padding: 24px 18px; font-size: 16px; letter-spacing: .08em; text-align: center; min-height: 72px; }
     .clip .info { font-size: 14px; width: 100%; text-align: center; }
-    .planned { font-size: 16px; line-height: 1.5; color: var(--soft); }
     .kicker { font-size: 12px; }
     .count-label { font-size: 12px; }
     #run .controls button { white-space: normal; line-height: 1.3; flex: 1; font-size: 12px; padding: 16px 8px; }
@@ -159,9 +170,13 @@
     <div id="run" hidden>
       <div class="kicker" id="kind">MC</div>
       <div class="part" id="part">—</div>
-      <div class="planned" id="planned">—</div>
-      <div class="count" id="count">0:00</div>
-      <div class="count-label" id="countLabel">sisa waktu · time left in this part</div>
+      <div class="timing">
+        <div class="tleft">
+          <div class="count" id="count">0:00</div>
+          <div class="count-label" id="countLabel">sisa waktu · time left in this part</div>
+        </div>
+        <div class="tright" id="planned"></div>
+      </div>
       <div class="bar"><i id="bar"></i></div>
       <span class="offset" id="offset">tepat waktu · on time</span>
       <div id="body"></div>
@@ -345,7 +360,9 @@ function renderStage() {
   const idx = view(), s = STEPS[idx], p = PARTS[s.part];
   $("kind").textContent = (pv !== null && !st.started ? "PREVIEW · " : "") + `Bagian ${idx + 1} dari ${STEPS.length} · Part ${idx + 1} of ${STEPS.length}`;
   $("part").textContent = p.name;
-  $("planned").textContent = `Jadwal · planned ${fmtClock(s.plan)} · bagian ≈ ${fmtDur(s.dur)} (MC + audio ≈ ${fmtDur(s.talk)})`;
+  $("planned").innerHTML = `<div class="row"><div class="lbl">Mulai · start</div><div class="val">${fmtClock(s.plan)}</div></div>
+    <div class="row"><div class="lbl">Selesai · end</div><div class="val">${fmtClock(s.plan + s.dur * 1e3)}</div></div>
+    <div class="sub">MC + audio ≈ ${fmtDur(s.talk)}</div>`;
   const n = s.paras.length;
   let body = s.paras.map((q, k) => `<div class="para">${n > 1 ? `<div class="n">Paragraf ${k + 1} / ${n}</div>` : ""}
     <div class="script">${esc(q.id)}${st.tl ? `<div class="tl">${esc(q.tl)}</div>` : ""}</div>
