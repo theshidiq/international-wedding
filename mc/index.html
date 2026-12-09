@@ -87,10 +87,11 @@
   .next b { color: var(--ink); font-weight: 500; }
   .controls { display: flex; gap: 12px; margin-top: 22px; flex-wrap: wrap; }
   .vol { display: flex; gap: 10px 22px; flex-wrap: wrap; padding: 0 0 14px; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
-  .vol label { display: flex; align-items: center; gap: 10px; flex: 1 1 220px; font-size: 13px; color: var(--soft); }
-  .vol label span { white-space: nowrap; min-width: 82px; }
-  .vol input[type=range] { flex: 1; min-width: 0; height: 28px; accent-color: var(--ink); }
-  .vol b { font-variant-numeric: tabular-nums; min-width: 40px; text-align: right; color: var(--ink); font-size: 13px; }
+  .vol .seg { display: flex; align-items: center; flex: 1 1 260px; font-size: 13px; color: var(--soft); }
+  .vol .seg span { white-space: nowrap; min-width: 88px; }
+  .vol .seg button { flex: 1; padding: 10px 6px; font-size: 13px; letter-spacing: 0; border-radius: 0; margin-left: -1px; }
+  .vol .seg button:nth-of-type(1) { border-radius: 6px 0 0 6px; } .vol .seg button:last-child { border-radius: 0 6px 6px 0; }
+  .vol .seg button.on { background: var(--ink); color: #fff; }
   button { font-family: var(--sans); font-size: 13px; letter-spacing: .16em; text-transform: uppercase; font-weight: 500;
            border: 1px solid var(--ink); background: var(--bg); color: var(--ink); border-radius: 0;
            padding: 16px 20px; white-space: nowrap; cursor: pointer; touch-action: manipulation; transition: background .15s, color .15s; }
@@ -183,8 +184,8 @@
 <main>
   <section class="card" id="stage">
     <div class="vol" id="vol">
-      <label><span>🎵 Musik</span><input type="range" id="volMaster" min="0" max="100"><b id="volMasterV"></b></label>
-      <label><span>🗣 Taglish</span><input type="range" id="volClip" min="0" max="100"><b id="volClipV"></b></label>
+      <div class="seg" data-vol="master"><span>🎵 Musik</span><button data-v="30">30%</button><button data-v="50">50%</button><button data-v="100">100%</button></div>
+      <div class="seg" data-vol="clip"><span>🗣 Taglish</span><button data-v="30">30%</button><button data-v="50">50%</button><button data-v="100">100%</button></div>
     </div>
     <!-- before the start -->
     <div class="pre" id="pre">
@@ -247,8 +248,8 @@
         <label>Pelan · low <input type="range" id="volLo" min="0" max="100"></label>
       </div>
       <div class="lvl" id="musicLvl">—</div>
-      <p class="muted">Otomatis: pelan saat MC berbicara, mati saat audio Taglish diputar (kecuali narasi sungkeman); keras setelah audio terakhir di halaman selesai (kegiatan); mati di seluruh halaman tilawah Al-Qur'an &amp; doa. Saat mempelai wanita masuk (Forevermore, hanya di laptop: buka lewat Start_MC_Offline) dan saat sungkeman (piano &amp; biola) lagu berganti otomatis, lalu kembali ke lagu utama.<br>
-        Auto: low while the MC reads, off while a Taglish clip plays (except the sungkeman narration); high once the page's last clip has finished (activity); off on the whole Qur'an and doa pages. The bride's entrance (Forevermore, local copy only: open via Start_MC_Offline) and the sungkeman (piano &amp; violin) cross-fade to their own track, then back to the main one.</p>
+      <p class="muted">Otomatis: pelan saat MC berbicara, setengah (50%) saat audio Taglish diputar; keras setelah audio terakhir di halaman selesai (kegiatan); mati di seluruh halaman tilawah Al-Qur'an &amp; doa. Saat mempelai wanita masuk (Forevermore, hanya di laptop: buka lewat Start_MC_Offline) dan saat sungkeman (piano &amp; biola) lagu berganti otomatis, lalu kembali ke lagu utama.<br>
+        Auto: low while the MC reads, at half (50%) while a Taglish clip plays; high once the page's last clip has finished (activity); off on the whole Qur'an and doa pages. The bride's entrance (Forevermore, local copy only: open via Start_MC_Offline) and the sungkeman (piano &amp; violin) cross-fade to their own track, then back to the main one.</p>
     </div>
   </aside>
 </main>
@@ -529,13 +530,14 @@ function musicLevel() {
   if (i === null || i === undefined) return ["hi", "Menunggu acara · before the program"];
   const s = STEPS[i], p = PARTS[s.part];
   if (QUIET.has(s.part)) return ["off", p.name.replace(/^\d+\. /, "") + " (seluruh halaman · whole page)"];
-  if (clipId && !clip.paused) return /narration/.test(clipId) ? ["lo", "Narasi sungkeman · narration"] : ["off", "Audio Taglish diputar · Taglish clip playing"];
-  if (!allPlayed(s) || p.noAct) return ["lo", "MC berbicara · MC speaking"];
+  const base = !allPlayed(s) || p.noAct ? "lo" : "hi";
+  if (clipId && !clip.paused) return /narration/.test(clipId) ? ["lo", "Narasi sungkeman · narration"] : [base, "Audio Taglish diputar, musik 50% · Taglish clip, music at half", 0.5];
+  if (base === "lo") return ["lo", "MC berbicara · MC speaking"];
   return ["hi", "Kegiatan · activity"];
 }
 function musicUpdate() {
-  const [lvl, why] = musicLevel();
-  const t = (!musicOn ? 0 : lvl === "hi" ? mset.hi / 100 : lvl === "lo" ? mset.lo / 100 : 0) * mset.master / 100;
+  const [lvl, why, k = 1] = musicLevel();
+  const t = (!musicOn ? 0 : lvl === "hi" ? mset.hi / 100 : lvl === "lo" ? mset.lo / 100 : 0) * k * mset.master / 100;
   const i = view(), want = i === null || i === undefined ? null : PARTS[STEPS[i].part].music || null;
   const own = want && !pmMissing.has(want) ? want : null;   // e.g. 04-bride-entrance-backsound is local-only (not on the live site)
   if (own && own !== pmId) {                       // entering a part with its own track: start it from the top
@@ -597,9 +599,12 @@ $("btnMusic").onclick = async () => {
   else { musicOn = false; musicUpdate(); setTimeout(() => { if (!musicOn) music.pause(); }, 1600); }
   $("btnMusic").textContent = musicOn ? "Jeda · Pause" : "Putar · Play"; musicUpdate();
 };
-function paintVol() { $("volMaster").value = mset.master; $("volClip").value = mset.clip; $("volMasterV").textContent = mset.master + "%"; $("volClipV").textContent = mset.clip + "%"; }
-$("volMaster").oninput = e => { mset.master = +e.target.value; msave(); paintVol(); musicUpdate(); };
-$("volClip").oninput = e => { mset.clip = +e.target.value; msave(); paintVol(); setVol(clip, mset.clip / 100); };
+for (const k of ["master", "clip"]) if (![30, 50, 100].includes(mset[k])) mset[k] = 100;
+function paintVol() { document.querySelectorAll(".vol .seg").forEach(g => g.querySelectorAll("button").forEach(b => b.classList.toggle("on", +b.dataset.v === mset[g.dataset.vol]))); }
+document.querySelectorAll(".vol .seg button").forEach(b => b.onclick = () => {
+  const k = b.closest(".seg").dataset.vol; mset[k] = +b.dataset.v; msave(); paintVol();
+  if (k === "clip") { audioGraph(); setVol(clip, mset.clip / 100); } else musicUpdate();
+});
 paintVol(); setVol(clip, mset.clip / 100);
 $("volHi").oninput = e => { mset.hi = +e.target.value; msave(); musicUpdate(); };
 $("volLo").oninput = e => { mset.lo = +e.target.value; msave(); musicUpdate(); };
