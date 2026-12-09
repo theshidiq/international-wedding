@@ -238,8 +238,8 @@
         <label>Pelan · low <input type="range" id="volLo" min="0" max="100"></label>
       </div>
       <div class="lvl" id="musicLvl">—</div>
-      <p class="muted">Otomatis: pelan saat MC berbicara &amp; audio Taglish diputar; keras setelah audio terakhir di halaman selesai (kegiatan); berhenti saat tilawah Al-Qur'an &amp; doa. Saat sungkeman lagu berganti otomatis ke piano &amp; biola (audio/09-sungkeman-backsound.mp3), lalu kembali ke lagu utama.<br>
-        Auto: low while the MC reads and the clips play; high once the page's last clip has finished (activity); off during the Qur'an recitation and the doa. On the sungkeman page it cross-fades to its own piano &amp; violin track, then back to the main track.</p>
+      <p class="muted">Otomatis: pelan saat MC berbicara &amp; audio Taglish diputar; keras setelah audio terakhir di halaman selesai (kegiatan); mati di seluruh halaman tilawah Al-Qur'an &amp; doa. Saat sungkeman lagu berganti otomatis ke piano &amp; biola (audio/09-sungkeman-backsound.mp3), lalu kembali ke lagu utama.<br>
+        Auto: low while the MC reads and the clips play; high once the page's last clip has finished (activity); off on the whole Qur'an and doa pages. On the sungkeman page it cross-fades to its own piano &amp; violin track, then back to the main track.</p>
     </div>
   </aside>
 </main>
@@ -291,12 +291,12 @@ const PARTS = [
     tl: "Ngayon po ang sungkeman. Luluhod ang mag-asawa sa harap ng kanilang mga magulang para humingi ng basbas at kapatawaran, bilang pasasalamat sa lahat ng pagmamahal at pagpapalaki sa kanila. Maaari pong yakapin at basbasan ng mga magulang ang mag-asawa.\n\nMga minamahal naming panauhin, nakaluhod na ngayon ang mag-asawa sa harap ng kanilang mga magulang. Sa kandungang ito sila minsang inugoy, at sa mga kamay na ito sila natutong humakbang. Bawat dasal sa mahahabang gabi, bawat pagod na hindi idinaing, ay nagbunga ng kaligayahan ngayong araw. Lumuluhod si Kamal upang humingi ng basbas at magpasalamat sa pagmamahal na hindi nauubos. Lumuluhod din si Airiam sa harap ng kanyang ama at ina na nanggaling pa sa Pilipinas, humihingi ng dasal para sa bagong yugto ng kanyang buhay sa bagong lupain. Ama, Ina, salamat po sa lahat. Patawarin po ninyo ang aming mga pagkukulang. Basbasan po ninyo ang aming bagong landas, dahil ang basbas ng magulang ang daan tungo sa kaligayahan. Nawa'y gantimpalaan ng Diyos ang inyong pagmamahal." },
   { at: "09:38:00", name: "10. Doa", mc: 15, cue: ["10-prayer", 22],
     act: "Doa untuk kedua mempelai · Prayer for the couple",
-    id: "Marilah kita menundukkan kepala, memohon kepada Allah SWT agar rumah tangga kedua mempelai menjadi keluarga yang sakinah, mawaddah, wa rahmah. Doa akan dipimpin oleh ……… Kepadanya kami persilakan.",
+    id: "Marilah kita menundukkan kepala, memohon kepada Allah SWT agar rumah tangga kedua mempelai menjadi keluarga yang sakinah, mawaddah, wa rahmah. Doa akan dipimpin oleh A Izi. Kepadanya kami persilakan.",
     tl: "Iyuko po natin ang ating mga ulo para sa panalangin. Ipagdasal po natin na ang pagsasama nina Kamal at Airiam ay mapuno ng kapayapaan (sakinah), pagmamahalan (mawaddah), at awa (rahmah). Maaari po kayong manalangin sa sarili ninyong paraan." },
-  { at: "09:43:00", name: "11. Penutupan & ramah tamah makan siang", mc: [15, 10], cue: [["11-closing-lunch-1", 16], ["11-closing-lunch-2", 14]],
-    act: "Makan siang, ramah tamah, foto bersama · Lunch, ramah tamah, group photos",
-    id: "Alhamdulillah, rangkaian acara inti telah selesai. Atas nama kedua mempelai dan keluarga, kami mengucapkan terima kasih atas kehadiran dan doa Bapak/Ibu sekalian. Mohon maaf apabila ada kekurangan.\n\nSelanjutnya kami persilakan untuk menikmati hidangan makan siang dan beramah tamah. Sesi foto bersama mempelai akan dipandu oleh tim fotografer. Wassalamu'alaikum warahmatullahi wabarakatuh.",
-    tl: "Salamat po sa Diyos, tapos na ang pangunahing bahagi ng programa. Sa ngalan nina Kamal at Airiam at ng kanilang mga pamilya, maraming salamat po sa inyong pagdalo at mga dasal. Patawarin po ninyo kami kung may pagkukulang.\n\nInaanyayahan na po kayong kumain ng tanghalian at makipagkuwentuhan. Tatawagin po kayo ng photographer para sa group photos kasama ang mag-asawa. Maraming salamat po!" },
+  { at: "09:43:00", name: "11. Penutupan & ramah tamah makan siang", mc: [15, 12], cue: [["11-closing-lunch-1", 16], ["11-closing-lunch-2", 15]],
+    act: "Tamu bersalaman & berfoto dengan mempelai; makan siang pukul 10:00 · Guests greet the couple & take photos; lunch at 10:00",
+    id: "Alhamdulillah, rangkaian acara inti telah selesai. Atas nama kedua mempelai dan keluarga, kami mengucapkan terima kasih atas kehadiran dan doa Bapak/Ibu sekalian. Mohon maaf apabila ada kekurangan.\n\nSelanjutnya kami persilakan Bapak/Ibu untuk bersalaman dan berfoto bersama kedua mempelai, dipandu oleh tim fotografer. Hidangan makan siang akan disajikan pukul sepuluh. Wassalamu'alaikum warahmatullahi wabarakatuh.",
+    tl: "Salamat po sa Diyos, tapos na ang pangunahing bahagi ng programa. Sa ngalan nina Kamal at Airiam at ng kanilang mga pamilya, maraming salamat po sa inyong pagdalo at mga dasal. Patawarin po ninyo kami kung may pagkukulang.\n\nInaanyayahan na po kayong lumapit para bumati at magpa-picture kasama ang mag-asawa; gagabayan po kayo ng photographer. Ihahain po ang tanghalian pagsapit ng alas-diyes. Maraming salamat po!" },
 ];
 
 /* ---- time helpers (WIB = UTC+7, whatever the device's own time zone) ---- */
@@ -498,7 +498,7 @@ document.addEventListener("visibilitychange", () => { if (st.started && document
    low while the MC reads and the Taglish clips play (until the part's last clip has played), high in the activity and gaps,
    off during the Qur'an recitation (part 5) and the doa (part 10).
    The file is picked from this device each time the page opens; nothing is uploaded. */
-const QUIET = new Set([4, 9]);                 // PARTS index: 5. Qur'an, 10. Doa → music off during the activity
+const QUIET = new Set([4, 9]);                 // PARTS index: 5. Qur'an, 10. Doa → no music on the whole page (9 Dec, Kamal)
 const music = new Audio(); music.loop = true; music.preload = "auto";
 let musicOn = false, musicVol = 0, musicTarget = 0;
 /* a part with its own track (PARTS[].music, e.g. 9. Sungkeman: piano & violin) fades the main track out and its own in, same levels */
@@ -511,9 +511,9 @@ function musicLevel() {
   const i = view();
   if (i === null || i === undefined) return ["hi", "Menunggu acara · before the program"];
   const s = STEPS[i], p = PARTS[s.part];
+  if (QUIET.has(s.part)) return ["off", p.name.replace(/^\d+\. /, "") + " (seluruh halaman · whole page)"];
   if (clipId && !clip.paused) return ["lo", "Audio Taglish · Taglish clip"];
   if (!allPlayed(s) || p.noAct) return ["lo", "MC berbicara · MC speaking"];
-  if (QUIET.has(s.part)) return ["off", p.name.replace(/^\d+\. /, "")];
   return ["hi", "Kegiatan · activity"];
 }
 function musicUpdate() {
