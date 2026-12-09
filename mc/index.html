@@ -266,7 +266,7 @@ const PARTS = [
     tl: "Mga panauhin, ito na po ang pinakahihintay na sandali. Papasok na po si Airiam, kasama ang kanyang mahal na ama. Buong pagmamahal na ihahatid ng ama ang kanyang anak sa kanyang asawa, si Kamal. Palakpakan po natin sila!" },
   { at: "09:14:00", name: "5. Pembacaan ayat suci Al-Qur'an", mc: 15, cue: ["05-quran", 12],
     act: "Tilawah Al-Qur'an, lalu MC berterima kasih kepada qori · Qur'an recitation, then MC thanks the qori",
-    id: "Untuk mengawali acara ini dengan keberkahan, marilah kita simak pembacaan ayat suci Al-Qur'an yang akan dibawakan oleh ……… (Qori: Ai Elni). Kepadanya kami persilakan.",
+    id: "Untuk mengawali acara ini dengan keberkahan, marilah kita simak pembacaan ayat suci Al-Qur'an yang akan dibawakan oleh Ai Elni. Kepadanya kami persilakan.",
     tl: "Para simulan ang pagdiriwang nang may biyaya, pakinggan po natin ang pagbasa ng banal na Qur'an. Pakiusap po, manahimik tayo habang nakikinig.",
     cueNote: "Putar SEBELUM tilawah dimulai · play BEFORE the recitation" },
   { at: "09:19:00", name: "6. Sambutan keluarga Mempelai Pria: Seren", mc: [15, 20, 20, 11, 9],
@@ -465,7 +465,9 @@ function go(i) {
   save(); show();
 }
 
-$("btnStart").onclick = () => { stopClip(); pv = null; st.started = Date.now(); st.idx = 0; st.starts = [st.started]; save(); show(); keepAwake(); };
+$("btnStart").onclick = () => { stopClip(); pv = null; st.started = Date.now(); st.idx = 0; st.starts = [st.started]; save(); show(); keepAwake();
+  if (!musicOn) $("btnMusic").onclick();   // the backsound starts with the program (same tap, so iPad Safari allows it)
+};
 $("btnPreview").onclick = () => { pv = 0; pvPlayed = {}; show(); };
 $("btnExit").onclick = () => { stopClip(); pv = null; show(); };
 $("btnNext").onclick = () => { if (!st.started) { if (pv + 1 < STEPS.length) { stopClip(); pv++; show(); window.scrollTo(0, 0); } return; } if (st.idx + 1 < STEPS.length) { st.starts[st.idx + 1] = Date.now(); go(st.idx + 1); } };
