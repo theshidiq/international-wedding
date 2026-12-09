@@ -232,7 +232,7 @@
         <button id="btnMusic">Putar · Play</button>
         <input type="file" id="musicFile" accept="audio/*" hidden>
       </div>
-      <div class="file" id="musicName">Belum ada file · no file loaded (stays on this laptop, nothing is uploaded)</div>
+      <div class="file" id="musicName">Instrumental Sunda (online, 1 jam, berulang) · Sundanese instrumental, online, loops</div>
       <div class="row">
         <label>Keras · high <input type="range" id="volHi" min="0" max="100"></label>
         <label>Pelan · low <input type="range" id="volLo" min="0" max="100"></label>
@@ -507,6 +507,11 @@ let pmVol = 0, pmTarget = 0, pmId = null, pmMissing = new Set();   // tracks tha
 const mset = Object.assign({ hi: 60, lo: 15, pos: 0 }, JSON.parse(localStorage.getItem("ka-mc-music") || "{}"));
 const msave = () => { try { localStorage.setItem("ka-mc-music", JSON.stringify(mset)); } catch (e) {} };
 $("volHi").value = mset.hi; $("volLo").value = mset.lo;
+/* main track online (1-hour cut of the Sundanese instrumental, loops), so an iPad alone can run everything;
+   "Pilih file" still overrides it with a file from this device */
+const MAIN_TRACK = "audio/00-backsound-main.mp3";
+music.src = MAIN_TRACK;
+music.addEventListener("loadedmetadata", () => { if (mset.pos && mset.pos < music.duration) music.currentTime = mset.pos; }, { once: true });
 function musicLevel() {
   const i = view();
   if (i === null || i === undefined) return ["hi", "Menunggu acara · before the program"];
