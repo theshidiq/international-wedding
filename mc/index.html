@@ -534,13 +534,28 @@ function musicUpdate() {
   const word = { hi: "KERAS · HIGH", lo: "PELAN · LOW", off: "MATI · OFF" }[lvl];
   $("musicLvl").textContent = musicOn ? `${word} (${Math.round(t * 100)}%) — ${why}${own ? " · lagu khusus · own track" : ""}` : `Berhenti · paused — next level ${word}`;
 }
+/* iPad/iPhone Safari ignores <audio>.volume, so the levels go through Web Audio gain nodes
+   (created on the first Play tap, which also unlocks playback for the part tracks). */
+let actx = null; const gains = new Map();
+function audioGraph() {
+  if (actx) { if (actx.state !== "running") actx.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  try {
+    actx = new AC();
+    for (const el of [music, partMusic]) { const g = actx.createGain(); g.gain.value = 0; actx.createMediaElementSource(el).connect(g).connect(actx.destination); gains.set(el, g); el.volume = 1; }
+  } catch (e) { actx = null; gains.clear(); }
+}
+function setVol(el, v) {
+  v = Math.max(0, Math.min(1, v));
+  const g = gains.get(el); if (g) g.gain.value = v; else el.volume = v;
+}
 setInterval(() => {                              // smooth fade, ~1.5 s from high to low
   const step = 0.04, d = musicTarget - musicVol;
   musicVol = Math.abs(d) <= step ? musicTarget : musicVol + Math.sign(d) * step;
-  music.volume = Math.max(0, Math.min(1, musicVol));
+  setVol(music, musicVol);
   const dp = pmTarget - pmVol;
   pmVol = Math.abs(dp) <= step / 2 ? pmTarget : pmVol + Math.sign(dp) * step / 2;   // ~3 s cross-fade
-  partMusic.volume = Math.max(0, Math.min(1, pmVol));
+  setVol(partMusic, pmVol);
   if (pmVol === 0 && pmTarget === 0 && !partMusic.paused) { partMusic.pause(); if (!PARTS[STEPS[view()]?.part]?.music) pmId = null; }
   if (musicOn && !music.paused && music.currentTime) { mset.pos = music.currentTime; }
 }, 50);
@@ -554,7 +569,13 @@ $("musicFile").onchange = e => {
   $("musicName").textContent = f.name; $("btnMusic").disabled = false; musicUpdate();
 };
 $("btnMusic").onclick = async () => {
-  if (!musicOn) { musicOn = true; if (music.src) { try { await music.play(); } catch (e) { musicOn = false; } } }
+  audioGraph();
+  if (!musicOn) {
+    musicOn = true;
+    if (!partMusic.src) { const own = PARTS.find(p => p.music); if (own) { pmId = null; partMusic.src = AUDIO_SRC[0](own.music); } }
+    partMusic.play().then(() => { if (pmTarget === 0) partMusic.pause(); }).catch(() => {});   // unlock it inside this tap (iOS)
+    if (music.src) { try { await music.play(); } catch (e) { musicOn = false; } }
+  }
   else { musicOn = false; musicUpdate(); setTimeout(() => { if (!musicOn) music.pause(); }, 1600); }
   $("btnMusic").textContent = musicOn ? "Jeda · Pause" : "Putar · Play"; musicUpdate();
 };
