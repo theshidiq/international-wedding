@@ -222,6 +222,7 @@
       <div class="controls">
         <button id="btnBack">Kembali · Back</button>
         <button class="primary" id="btnNext">Berikutnya · Next</button>
+        <button id="btnPvReset" hidden>Ulang · Reset</button>
         <button id="btnExit" hidden>Tutup · Close</button>
       </div>
     </div>
@@ -462,7 +463,7 @@ function show() {
   const previewing = !st.started && pv !== null;
   $("pre").hidden = !!st.started || previewing;
   $("run").hidden = !st.started && !previewing;
-  $("btnExit").hidden = !previewing;
+  $("btnExit").hidden = !previewing; $("btnPvReset").hidden = !previewing;
   $("btnTL").textContent = "Terjemahan TL: " + (st.tl ? "tampil" : "sembunyi");
   if (st.started || previewing) renderStage(); else tick();
   renderList();
@@ -482,6 +483,11 @@ $("btnStart").onclick = () => { stopClip(); pv = null; st.started = Date.now(); 
 };
 $("btnPreview").onclick = () => { pv = 0; pvPlayed = {}; show(); };
 $("btnExit").onclick = () => { stopClip(); pv = null; show(); };
+$("btnPvReset").onclick = () => {                 // preview only: back to part 1, clips unplayed, music from the top
+  stopClip(); pv = 0; pvPlayed = {};
+  partMusic.pause(); pmId = null; pmVol = 0; music.currentTime = 0; mset.pos = 0; msave();
+  show(); window.scrollTo(0, 0);
+};
 $("btnNext").onclick = () => { if (!st.started) { if (pv + 1 < STEPS.length) { stopClip(); pv++; show(); window.scrollTo(0, 0); } return; } if (st.idx + 1 < STEPS.length) { st.starts[st.idx + 1] = Date.now(); go(st.idx + 1); } };
 $("btnBack").onclick = () => { if (!st.started) { if (pv > 0) { stopClip(); pv--; show(); window.scrollTo(0, 0); } return; } go(st.idx - 1); };
 $("btnTL").onclick = () => { st.tl = !st.tl; save(); show(); };
